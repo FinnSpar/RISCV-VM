@@ -1,0 +1,3 @@
+C:/Users/spark/OneDrive/Documents/RISKV-VM/build/CMakeFiles/ISAProject.dir
+C:/Users/spark/OneDrive/Documents/RISKV-VM/build/CMakeFiles/edit_cache.dir
+C:/Users/spark/OneDrive/Documents/RISKV-VM/build/CMakeFiles/rebuild_cache.dir
