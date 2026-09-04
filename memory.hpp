@@ -17,3 +17,5 @@ class Memory {
         uint32_t max_size;
         
 };
+
+void dumpMem(Memory& mem, uint32_t start, uint32_t length);
