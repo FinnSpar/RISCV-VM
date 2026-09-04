@@ -1,1 +1,12 @@
 #pragma once
+#include <array>
+#include <cstdint>
+class Registers{
+    public:
+        uint32_t read(uint8_t index);
+        void write(uint8_t index, uint32_t value);
+    private:
+        std::array<uint32_t, 32> registers{0};
+};
+
+void dumpReg(Registers& reg);

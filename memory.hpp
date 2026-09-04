@@ -18,4 +18,5 @@ class Memory {
         
 };
 
+//Dev function to print out the current state of the RAM
 void dumpMem(Memory& mem, uint32_t start, uint32_t length);
