@@ -1,0 +1,5 @@
+# ninja log v7
+31	104	8098498740224207	CMakeFiles/ISAProject.dir/registers.cpp.obj	d91c33a9a828bb53
+26	427	8098498740174193	CMakeFiles/ISAProject.dir/memory.cpp.obj	b2e838a3adf65321
+20	934	8098498740114201	CMakeFiles/ISAProject.dir/main.cpp.obj	bca936185ac522dc
+935	1066	8098498749259377	ISAProject.exe	7ec3166c2c2dbd8c
