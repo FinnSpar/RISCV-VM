@@ -1,15 +1,19 @@
 #pragma once
-#include <vector>
 #include <cstdint>
 #include <cstddef>
+#include <memory>
 
 class Memory {
     public:
-        Memory(size_t size) : memory(size) {}
-        uint32_t read(uint32_t address, uint32_t size);
-        void write(uint32_t address, uint8_t val);
+        Memory(std::size_t size)
+            : memory(new uint8_t[size]),
+              max_size(size){
+        } 
+        uint32_t read(uint32_t address, uint8_t size);
+        void write(uint32_t address, uint8_t size, uint32_t val);
         
     private:
-        std::vector<uint8_t> memory;
+        std::unique_ptr<uint8_t[]> memory;
+        uint32_t max_size;
         
 };

@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/Users/spark/OneDrive/Documents/RISKV-VM",
-      "program": "c:/Users/spark/OneDrive/Documents/RISKV-VM/build/Debug/outDebug",
+      "cwd": "c:/Users/spark/Documents/RISKV-VM",
+      "program": "c:/Users/spark/Documents/RISKV-VM/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
