@@ -14,9 +14,10 @@ class Memory {
         
     private:
         std::unique_ptr<uint8_t[]> memory;
-        uint32_t max_size;
+        uint64_t max_size;
         
 };
 
 //Dev function to print out the current state of the RAM
 void dumpMem(Memory& mem, uint32_t start, uint32_t length);
+void testMem(Memory& mem);
