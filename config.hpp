@@ -1,6 +1,11 @@
 #include <cstdint>
 #include <string>
-struct configuration{
+
+struct Config{
+
+    Config parseConfig(int argc, char* argv[]);
+    Config fileReadConfig(std::string filename);
+
     //f = configuration file
     //i = input ELf File
     //o = output file
@@ -45,8 +50,32 @@ struct configuration{
     std::string cW2 = "wt";
     std::string cW3 = "wb";
 
+    //L1, L2, L3 eviction policy (fifo = FIFO, lru = LRU, lfu = LFU)
     std::string cE1 = "fifo";
-    std::string cE1 = "fifo";
-    std::string cE1 = "fifo";
+    std::string cE2 = "lru";
+    std::string cE3 = "lfu";
 
+    //Specifies the cache coherency protocol. Can be none, snoop, or dir for 
+    //no coherency, snooping coherency, and directory-based coherency, 
+    //respectively. The MESI protocol will be used.
+    std::string cC = "snoop";
+
+    //Number of rows in the branch predictor table. 
+    //0 disables branch prediction.
+    uint8_t bp = 64;
+
+    //Default prediction if branch address is not in the table. 
+    //Can be 0 (strongly not taken), 1, 2, or 3 (strongly taken)
+    uint8_t bpD = 0;
+
+    //MMU state (on = can be turned on via satp register,
+    //off = satp register hardwired to 0)
+    std::string mmu = "on";
+
+    //Number of TLB slots. 0 disables the TLB.
+    uint8_t tlb = 8;
+
+    //The eviction policy of the TLB (fifo = first-in,
+    //first-out, lfu = least-frequently used, or lru = least-recently used)
+    std::string tlbE = "lru";
 };

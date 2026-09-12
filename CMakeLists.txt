@@ -10,6 +10,7 @@ add_executable(ISAProject
     main.cpp
     memory.cpp
     registers.cpp
+    config.cpp
 )
 
 target_compile_options(ISAProject PRIVATE
