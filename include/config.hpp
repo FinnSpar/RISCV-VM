@@ -1,10 +1,15 @@
 #include <cstdint>
 #include <string>
+#pragma once
 
 struct Config{
 
+
+    //Function to take in command line args, return the actual 
     Config parseConfig(int argc, char* argv[]);
-    Config fileReadConfig(std::string filename);
+    void parseConfigFile(std::string filename);
+    void applySetting(std::string arg, std::string value);
+
 
     //f = configuration file
     //i = input ELf File
@@ -23,9 +28,9 @@ struct Config{
     //hs = Cycle frequency in Hertz
     //cL = Cache levels available. 
     uint64_t mem = 1048576;
-    uint8_t harts = 4;
+    uint32_t harts = 4;
     uint32_t hz = 100;
-    uint8_t cL = 3;
+    uint32_t cL = 3;
 
     //Cache type for L1, L2, and L3 (if avaialbe)
     //m = direct-mapped, 
@@ -36,14 +41,14 @@ struct Config{
     std::string c3 = "fa";
 
     //Cache size for L1, L2, L3
-    uint64_t cS1 = 1024;
-    uint64_t cS2 = 2048;
-    uint64_t cS3 = 4096;
+    uint32_t cS1 = 1024;
+    uint32_t cS2 = 2048;
+    uint32_t cS3 = 4096;
     
     //L1 , L2, L3 cache block size as a power of two
-    uint8_t cB1 = 4;
-    uint8_t cB2 = 5;
-    uint8_t cB3 = 6;
+    uint32_t cB1 = 4;
+    uint32_t cB2 = 5;
+    uint32_t cB3 = 6;
 
     //L1, L2, L3, cache write policy (wb = write-back or wt = write-through)
     std::string cW1 = "wt";
@@ -62,20 +67,24 @@ struct Config{
 
     //Number of rows in the branch predictor table. 
     //0 disables branch prediction.
-    uint8_t bp = 64;
+    uint32_t bp = 64;
 
     //Default prediction if branch address is not in the table. 
     //Can be 0 (strongly not taken), 1, 2, or 3 (strongly taken)
-    uint8_t bpD = 0;
+    uint32_t bpD = 0;
 
     //MMU state (on = can be turned on via satp register,
     //off = satp register hardwired to 0)
-    std::string mmu = "on";
+    bool mmu = true;
 
     //Number of TLB slots. 0 disables the TLB.
-    uint8_t tlb = 8;
+    uint32_t tlb = 8;
 
     //The eviction policy of the TLB (fifo = first-in,
     //first-out, lfu = least-frequently used, or lru = least-recently used)
     std::string tlbE = "lru";
 };
+
+
+uint64_t suffix(std::string value, std::string arg);
+uint64_t argsetter(std::string value, std::string arg);

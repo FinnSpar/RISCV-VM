@@ -7,10 +7,15 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(ISAProject
-    main.cpp
-    memory.cpp
-    registers.cpp
-    config.cpp
+    src/main.cpp
+    src/config.cpp
+    src/memory.cpp
+    src/registers.cpp
+    src/debug.cpp
+)
+
+target_include_directories(ISAProject PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 target_compile_options(ISAProject PRIVATE

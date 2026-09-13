@@ -1,0 +1,119 @@
+#use this .\build\ISAProject.exe -f config_test2.txt -harts 3 -bp 256 -mmu on -mem 8M
+
+# ============================================================
+# Comprehensive RISC-V VM configuration parser test #2
+# ============================================================
+
+# Basic machine options
+m on
+a off
+
+# Use raw bytes this time instead of K/M/G
+mem 1048576
+
+# Minimum-ish normal hart count
+harts 1
+
+# Raw clock value
+hz 500
+
+# ============================================================
+# Cache configuration
+# ============================================================
+
+# Only two cache levels enabled
+cL 2
+
+# Exercise different cache organization choices
+c1 fa
+c2 dm
+c3 sa,2
+
+# Different cache sizes
+cS1 2K
+cS2 1M
+cS3 32K
+
+# Different block exponents
+cB1 3
+cB2 4
+cB3 7
+
+# Different write policies
+cW1 wb
+cW2 wt
+cW3 wt
+
+# Different eviction policies
+cE1 lfu
+cE2 fifo
+cE3 lru
+
+# Disable cache coherence
+cC none
+
+# ============================================================
+# Branch predictor
+# ============================================================
+
+# Zero should disable the predictor
+bp 0
+
+bpD 0
+
+# ============================================================
+# MMU / TLB
+# ============================================================
+
+# Exercise a different MMU setting
+mmu off
+
+# Zero should disable the TLB
+tlb 0
+
+tlbE fifo
+
+
+# ============================================================
+# Duplicate / whitespace / comment testing
+# ============================================================
+
+# First values
+harts 4
+mem 64K
+c1 dm
+cE1 fifo
+
+# These should override the values immediately above
+harts 16
+mem 2M
+c1 sa,5
+cE1 lru
+
+# Lots of whitespace
+        hz          1G
+
+# Inline comment
+cB2 6        # should end as exponent 6
+
+# Another duplicate chain: last one wins
+a on
+a off
+a on
+
+# ============================================================
+# EXPECTED FINAL VALUES OF IMPORTANT OVERRIDES
+# ============================================================
+#
+# m     = on
+# a     = on
+# mem   = 2097152
+# harts = 16
+# hz    = 1073741824
+# c1    = sa,5
+# cB2   = 6
+# cE1   = lru
+# bp    = 0
+# mmu   = off
+# tlb   = 0
+#

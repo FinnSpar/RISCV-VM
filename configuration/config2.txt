@@ -1,0 +1,114 @@
+# ============================================================
+# Comprehensive RISC-V VM configuration parser test
+# ============================================================
+
+# Basic machine options
+m off
+a on
+
+# Memory size - tests suffix parsing
+mem 512M
+
+# Number of hardware threads
+harts 8
+
+# Clock frequency - tests suffix parsing
+hz 10M
+
+# ============================================================
+# Cache configuration
+# ============================================================
+
+# Number of cache levels
+cL 3
+
+# Cache organization
+# Tests all three formats:
+# direct-mapped
+c1 dm
+
+# set-associative with exponent
+c2 sa,4
+
+# fully associative
+c3 fa
+
+# Cache sizes
+cS1 4K
+cS2 8K
+cS3 16K
+
+# Cache block-size exponents
+# 2^4 = 16 bytes
+# 2^5 = 32 bytes
+# 2^6 = 64 bytes
+cB1 4
+cB2 5
+cB3 6
+
+# Write policies
+cW1 wt
+cW2 wt
+cW3 wb
+
+# Eviction policies
+cE1 fifo
+cE2 lru
+cE3 lfu
+
+# Cache coherence
+cC dir
+
+# ============================================================
+# Branch predictor
+# ============================================================
+
+bp 64
+bpD 3
+
+# ============================================================
+# MMU / TLB
+# ============================================================
+
+mmu on
+
+tlb 32
+tlbE lru
+
+
+# ============================================================
+# Parser behavior tests
+# ============================================================
+
+# Blank lines above and below should be ignored.
+
+
+# Comments after a value should be ignored
+harts 6       # this should override the earlier harts value
+
+# Duplicate settings:
+# The LAST occurrence should win.
+m off
+m on
+
+# Test another duplicate
+cC dir
+cC snoop
+
+# Test arbitrary whitespace
+    bp      128
+
+# Tabs/spaces should also work if your stringstream parsing is correct
+tlb        16
+
+# ============================================================
+# EXPECTED FINAL OVERRIDDEN VALUES
+# ============================================================
+#
+# harts = 6
+# m     = on
+# cC    = snoop
+# bp    = 128
+# tlb   = 16
+#
+# Everything else should retain the value given above.
