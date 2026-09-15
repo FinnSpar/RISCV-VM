@@ -6,7 +6,7 @@ struct Config{
 
 
     //Function to take in command line args, return the actual 
-    Config parseConfig(int argc, char* argv[]);
+    Config parseConfig(uint32_t argc, char* argv[]);
     void parseConfigFile(std::string filename);
     void applySetting(std::string arg, std::string value);
 
@@ -85,6 +85,9 @@ struct Config{
     std::string tlbE = "lru";
 };
 
-
+//Function that is meant to convert strings with "G", "K", "M"
+//suffixes and turn them into numbers
 uint64_t suffix(std::string value, std::string arg);
+
+//Helper function that converts strings to numbers, while also checking thier validity
 uint64_t argsetter(std::string value, std::string arg);

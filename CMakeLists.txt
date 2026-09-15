@@ -12,6 +12,7 @@ add_executable(ISAProject
     src/memory.cpp
     src/registers.cpp
     src/debug.cpp
+    src/hart.cpp
 )
 
 target_include_directories(ISAProject PRIVATE

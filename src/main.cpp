@@ -3,7 +3,7 @@
 #include "memory.hpp"
 #include "registers.hpp"
 #include "config.hpp"
-#include "debug.cpp"
+#include "debug.hpp"
 
 int main(int argc, char* argv[]){
     
@@ -14,8 +14,8 @@ int main(int argc, char* argv[]){
     
     Memory mem(mainConfiguration.mem);
 
-    testMem(mem);
-    //dumpMem(mem, 0, 64);
+    //testMem(mem);
+    dumpMem(mem, 0, 64);
 
 
     return 0;

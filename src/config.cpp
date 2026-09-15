@@ -1,15 +1,14 @@
 #include "config.hpp"
-#include "debug.hpp"
 #include <string>
 #include <iostream>
 #include <fstream>
 #include <string>
 #include <sstream>
+#include <limits>
 
-
-Config Config::parseConfig(int argc, char* argv[]){
+Config Config::parseConfig(uint32_t argc, char* argv[]){
     Config config;
-    for (int i = 0; i < argc; ++i) {
+    for (uint32_t i = 0; i < argc; ++i) {
         if(std::string(argv[i]) == "-f"){
             std::string fileName(argv[i + 1]);
             config.parseConfigFile(fileName);
@@ -19,7 +18,7 @@ Config Config::parseConfig(int argc, char* argv[]){
 
     std::string a;
     std::string v;
-    for(int i = 1; i < argc; i++){
+    for(uint32_t i = 1; i < argc; i++){
         if(std::string(argv[i]) == "-i"){
             config.i = argv[i + 1];
             if (i + 1 >= argc) {
@@ -144,7 +143,11 @@ void Config::applySetting(std::string arg, std::string value){
             }
 
         }else if(arg == "mem"){
+
             temp = suffix(value, arg); 
+            if (temp > std::numeric_limits<uint32_t>::max()) {
+                throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
+            }
             mem = temp;
 
         }else if(arg == "harts"){
@@ -307,53 +310,3 @@ void Config::applySetting(std::string arg, std::string value){
 }
 
 
-
-void printConfig(const Config& config){
-    std::cout << std::boolalpha;
-    std::cout << "===== CONFIG =====\n";
-
-    std::cout << "f:     " << config.f << '\n';
-    std::cout << "i:     " << config.i << '\n';
-    std::cout << "o:     " << config.o << '\n';
-
-    std::cout << "m:     " << config.m << '\n';
-    std::cout << "a:     " << config.a << '\n';
-
-    std::cout << "mem:   " << config.mem << '\n';
-    std::cout << "harts: " << config.harts << '\n';
-    std::cout << "hz:    " << config.hz << '\n';
-
-    std::cout << "cL:    " << config.cL << '\n';
-
-    std::cout << "c1:    " << config.c1 << '\n';
-    std::cout << "c2:    " << config.c2 << '\n';
-    std::cout << "c3:    " << config.c3 << '\n';
-
-    std::cout << "cS1:   " << config.cS1 << '\n';
-    std::cout << "cS2:   " << config.cS2 << '\n';
-    std::cout << "cS3:   " << config.cS3 << '\n';
-
-    std::cout << "cB1:   " << config.cB1 << '\n';
-    std::cout << "cB2:   " << config.cB2 << '\n';
-    std::cout << "cB3:   " << config.cB3 << '\n';
-
-    std::cout << "cW1:   " << config.cW1 << '\n';
-    std::cout << "cW2:   " << config.cW2 << '\n';
-    std::cout << "cW3:   " << config.cW3 << '\n';
-
-    std::cout << "cE1:   " << config.cE1 << '\n';
-    std::cout << "cE2:   " << config.cE2 << '\n';
-    std::cout << "cE3:   " << config.cE3 << '\n';
-
-    std::cout << "cC:    " << config.cC << '\n';
-
-    std::cout << "bp:    " << config.bp << '\n';
-    std::cout << "bpD:   " << config.bpD << '\n';
-
-    std::cout << "mmu:   " << config.mmu << '\n';
-
-    std::cout << "tlb:   " << config.tlb << '\n';
-    std::cout << "tlbE:  " << config.tlbE << '\n';
-
-    std::cout << "==================\n";
-}

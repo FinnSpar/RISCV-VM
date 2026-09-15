@@ -1,8 +1,10 @@
-#include "memory.hpp"
 #include "debug.hpp"
+#include "memory.hpp"
 #include "config.hpp"
+
 #include <iomanip>
 #include <iostream>
+
 
 void dumpMem(Memory& mem, uint32_t start, uint32_t length){
     for (uint32_t i = 0; i < length; i++) {
