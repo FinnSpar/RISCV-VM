@@ -3,7 +3,7 @@
 #include <cstdint>
 
 
-uint32_t Registers::read(uint8_t index){
+uint32_t Registers::read(uint8_t index) const{
     if(index >= 32){
         throw std::out_of_range("Reaching out of bounds");
     }
