@@ -10,4 +10,6 @@ void dumpMem(Memory& memory, uint32_t start, uint32_t length);
 void printConfig(const Config& config);
 
 
+void printBits(uint32_t value);
+
 

@@ -4,6 +4,7 @@
 
 #include <iomanip>
 #include <iostream>
+#include <cstdint>
 
 
 void dumpMem(Memory& mem, uint32_t start, uint32_t length){
@@ -27,6 +28,18 @@ void dumpMem(Memory& mem, uint32_t start, uint32_t length){
     }
 
     std::cout << std::dec << '\n';
+}
+
+void printBits(uint32_t value) {
+    for (int i = 31; i >= 0; --i) {
+        std::cout << ((value >> i) & 1);
+
+        if (i % 4 == 0 && i != 0) {
+            std::cout << ' ';
+        }
+    }
+
+    std::cout << '\n';
 }
 
 

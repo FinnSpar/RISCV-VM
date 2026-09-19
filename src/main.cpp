@@ -4,6 +4,7 @@
 #include "registers.hpp"
 #include "config.hpp"
 #include "debug.hpp"
+#include "sign_extend.hpp"
 
 int main(int argc, char* argv[]){
     

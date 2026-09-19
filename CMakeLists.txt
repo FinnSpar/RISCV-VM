@@ -6,6 +6,9 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# =========================
+# Main project executable
+# =========================
 add_executable(ISAProject
     src/main.cpp
     src/config.cpp
@@ -13,6 +16,7 @@ add_executable(ISAProject
     src/registers.cpp
     src/hart.cpp
     src/debug.cpp
+    src/sign_extend.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
@@ -24,6 +28,9 @@ target_compile_options(ISAProject PRIVATE
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
 )
 
+# =========================
+# Hart tests
+# =========================
 add_executable(test_hart
     tests/test_hart.cpp
     src/hart.cpp
@@ -35,6 +42,25 @@ target_include_directories(test_hart PRIVATE
 )
 
 target_compile_options(test_hart PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/W4>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
+)
+
+# =========================
+# Sign extension tests
+# =========================
+add_executable(test_sign_extend
+    tests/test_sign_extend.cpp
+    src/sign_extend.cpp
+    src/debug.cpp
+    src/memory.cpp
+)
+
+target_include_directories(test_sign_extend PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_compile_options(test_sign_extend PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
 )

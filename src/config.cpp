@@ -4,7 +4,7 @@
 #include <fstream>
 #include <string>
 #include <sstream>
-#include <limits>
+#include <cstdint>
 
 Config Config::parseConfig(uint32_t argc, char* argv[]){
     Config config;
@@ -89,6 +89,8 @@ void Config::parseConfigFile(std::string filename){
 
 
 //this function is meant to 
+
+//ADD VERSION THAT IS DECIMAL AND HEX
 uint64_t suffix(std::string value, std::string arg){
     if(value.empty()){
         throw std::invalid_argument("empty argument for " + arg);

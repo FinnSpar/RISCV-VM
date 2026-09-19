@@ -13,7 +13,7 @@ Hart::Hart(uint32_t id, uint64_t msize, bool mmu)
       mmuEnabled(mmu)
 
 {
-    registers.write(0x2, static_cast<uint32_t>(msize & ~0xFULL));
+   registers.write(0x2, static_cast<uint32_t>(msize & ~0xFULL));
 }
 
 uint32_t Hart::readCSR(uint16_t address) const{
