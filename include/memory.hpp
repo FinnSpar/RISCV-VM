@@ -3,6 +3,10 @@
 #include <cstddef>
 #include <memory>
 
+
+/**
+ * 
+ */
 class Memory {
     public:
         Memory(std::size_t size)
@@ -17,6 +21,3 @@ class Memory {
         uint64_t max_size;
         
 };
-
-//Dev function to print out the current state of the RAM
-void testMem(Memory& mem);

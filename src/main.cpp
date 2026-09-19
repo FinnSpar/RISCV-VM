@@ -9,7 +9,7 @@
 int main(int argc, char* argv[]){
     
     Config mainConfiguration;
-    mainConfiguration.Config::parseConfig(argc, argv);
+    mainConfiguration = mainConfiguration.parseConfig(argc, argv);
 
     printConfig(mainConfiguration);
     

@@ -12,18 +12,13 @@ int main() {
     // Constructor / basic state
     // ---------------------------------------------------------
 
-    Hart hart(2, 1000, true);
+    Hart hart(2, true);
 
     // PC should start at 0
     assert(hart.getPC() == 0);
 
     // Hart ID should appear through mhartid CSR
     assert(hart.readCSR(0xF14) == 2);
-
-    // Stack pointer x2 should be memory size rounded DOWN
-    // to a 16-byte boundary.
-    // 1000 -> 992
-    assert(hart.readRegister(2) == 992);
 
 
     // ---------------------------------------------------------
@@ -75,7 +70,7 @@ int main() {
     // satp with MMU disabled
     // ---------------------------------------------------------
 
-    Hart noMMU(0, 1024, false);
+    Hart noMMU(0, false);
 
     assert(noMMU.readCSR(0x180) == 0);
 

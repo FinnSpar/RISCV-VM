@@ -2,6 +2,15 @@
 #include <string>
 #pragma once
 
+
+/**
+ * This is the main configuration function
+ * 
+ * each switch in the config function is public so that 
+ * whoever needs info from the config file can read it.
+ * 
+ */
+
 struct Config{
 
 
@@ -87,7 +96,7 @@ struct Config{
 
 //Function that is meant to convert strings with "G", "K", "M"
 //suffixes and turn them into numbers
-uint64_t suffix(std::string value, std::string arg);
+uint64_t suffix(std::string value, std::string arg, bool hex);
 
 //Helper function that converts strings to numbers, while also checking thier validity
 uint64_t argsetter(std::string value, std::string arg);

@@ -8,6 +8,7 @@
 
 Config Config::parseConfig(uint32_t argc, char* argv[]){
     Config config;
+    bool hasI = false;
     for (uint32_t i = 0; i < argc; ++i) {
         if(std::string(argv[i]) == "-f"){
             std::string fileName(argv[i + 1]);
@@ -20,17 +21,18 @@ Config Config::parseConfig(uint32_t argc, char* argv[]){
     std::string v;
     for(uint32_t i = 1; i < argc; i++){
         if(std::string(argv[i]) == "-i"){
-            config.i = argv[i + 1];
+            hasI = true;
             if (i + 1 >= argc) {
                 throw std::invalid_argument(std::string(argv[i]) + " has no value");
             }
+            config.i = argv[i + 1];
             i++;
             continue;
         }else if(std::string(argv[i]) == "-o"){
-            config.o = argv[i + 1];
             if (i + 1 >= argc) {
                 throw std::invalid_argument(std::string(argv[i]) + " has no value");
             }
+            config.o = argv[i + 1];
             i++;
             continue;
         }else if(std::string(argv[i]) == "-f"){
@@ -55,6 +57,11 @@ Config Config::parseConfig(uint32_t argc, char* argv[]){
             i++;
         }
     }
+
+    if(!hasI){
+        throw std::invalid_argument("Missing required -i input ELF file");
+    }
+
     return config;
 }
 
@@ -91,20 +98,34 @@ void Config::parseConfigFile(std::string filename){
 //this function is meant to 
 
 //ADD VERSION THAT IS DECIMAL AND HEX
-uint64_t suffix(std::string value, std::string arg){
+uint64_t suffix(std::string value, std::string arg, bool hex){
     if(value.empty()){
         throw std::invalid_argument("empty argument for " + arg);
     }
 
     uint32_t multipliter = 1;
     std::string v = value;
-    v.pop_back();
     if(value.back() == 'G'){
-        multipliter = 1073741824;
+        v.pop_back();
+        if(hex){
+            multipliter = 1073741824;
+        }else {
+            multipliter = 1000000000;
+        }
     }else if(value.back() == 'M'){
-        multipliter = 1048576;
+        v.pop_back();
+        if(hex){
+            multipliter = 1048576;
+        }else{
+            multipliter = 1000000;
+        }
     }else if(value.back() == 'K'){
-        multipliter = 1024;
+        v.pop_back();
+        if(hex){
+            multipliter = 1024;
+        }else {
+            multipliter = 1000;
+        }
     }else if(isalpha(value.back())){
         throw std::invalid_argument("argument for \"" + arg + "\" is invalid: " + value);
     }
@@ -146,7 +167,7 @@ void Config::applySetting(std::string arg, std::string value){
 
         }else if(arg == "mem"){
 
-            temp = suffix(value, arg); 
+            temp = suffix(value, arg, true); 
             if (temp > std::numeric_limits<uint32_t>::max()) {
                 throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
             }
@@ -162,7 +183,7 @@ void Config::applySetting(std::string arg, std::string value){
             }
 
         }else if(arg == "hz"){
-            temp = suffix(value, arg); 
+            temp = suffix(value, arg, false); 
             hz = temp;
 
         }else if(arg == "cL"){
@@ -184,7 +205,11 @@ void Config::applySetting(std::string arg, std::string value){
                 
                 argsetter(ways, arg);
 
-                if(type == "sa"){c1 = value;}
+                if(type == "sa"){
+                    c1 = value;
+                }else{
+                    throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
+                }
             }
 
         }else if(arg == "c2"){
@@ -214,13 +239,13 @@ void Config::applySetting(std::string arg, std::string value){
                 if(type == "sa"){c3 = value;}
             }
         }else if (arg == "cS1"){
-            temp = suffix(value, arg); 
+            temp = suffix(value, arg, true); 
             cS1 = temp;
         }else if (arg == "cS2"){
-            temp = suffix(value, arg); 
+            temp = suffix(value, arg, true); 
             cS2 = temp;
         }else if (arg == "cS3"){
-            temp = suffix(value, arg); 
+            temp = suffix(value, arg, true); 
             cS3 = temp;
 
         }else if(arg == "cB1"){
@@ -301,7 +326,7 @@ void Config::applySetting(std::string arg, std::string value){
             tlb = temp;
 
         }else if(arg == "tlbE"){
-            if(value == "fifo" || value == "lru" || value == "lfU"){
+            if(value == "fifo" || value == "lru" || value == "lfu"){
             tlbE = value;
             }else{
                 throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
@@ -310,5 +335,3 @@ void Config::applySetting(std::string arg, std::string value){
             throw std::invalid_argument("\"" + arg + " " + value + "\" is not a valid argument. ");  
         }
 }
-
-
