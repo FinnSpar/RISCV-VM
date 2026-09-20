@@ -3,7 +3,7 @@
 ## COSC 530 ISA Project — Part I: Machine
 
 **Name:** Finn Sparks 
-**Date:** September 19th, 2026
+**Date:** September 20th, 2026
 
 ---
 
@@ -11,13 +11,13 @@
 
 | Category | Max Points | Claimed Points |
 |---|---:|---:|
-| A — Build and Structure | 0.5 | [0.5] |
-| B — Configuration Parsing and Precedence | 1.0 | [1.0] |
-| C — Machine Memory | 0.5 | [0.5] |
-| D — Register File and x0 Semantics | 1.5 | [1.5] |
-| E — PC and CSRs | 1.0 | [1.0] |
-| F — Sign Extension | 0.5 | [0.5] |
-| **Total** | **5.0** | **[5.0]** |
+| A — Build and Structure | 0.5 | 0.5 |
+| B — Configuration Parsing and Precedence | 1.0 | 1.0 |
+| C — Machine Memory | 0.5 | 0.5 |
+| D — Register File and x0 Semantics | 1.5 | 1.5 |
+| E — PC and CSRs | 1.0 | 1.0 |
+| F — Sign Extension | 0.5 | 0.5 |
+| **Total** | **5.0** | **5.0** |
 
 ---
 
@@ -116,17 +116,15 @@ Reads and writes to 0x always return 0 or do nothing respectively.
 Each HART has a non-addressable program counter and the required CSRs with the correct register numbers and read/write behavior. `mhartid` is read-only, and `satp` is hardwired to `0` when the MMU is disabled.
 
 ### Justification
-[Explain how your Hart class stores the PC and required CSR state.]
+Each hart has a private PC value. the CSRs are implemented directly into the hart, where the necessary values are stored in the hart. the read/write behavior is built into thier APIs. the satp is cared for by the API as well, where it cannot be changed if the mmu bool is false.
 
 ### Code Locations
-- `hart.hpp`, lines `[start-end]` — [PC and CSR member variables]
-- `hart.cpp`, lines `[start-end]` — [Hart initialization]
-- `hart.cpp`, lines `[start-end]` — [PC read/write functions]
-- `hart.cpp`, lines `[start-end]` — [CSR read implementation]
-- `hart.cpp`, lines `[start-end]` — [CSR write implementation]
-- `hart.cpp`, lines `[start-end]` — [`mhartid` read-only behavior]
-- `hart.cpp`, lines `[start-end]` — [`satp` MMU-off behavior]
-
+- `hart.hpp`, lines `38-46` — [PC and CSR member variables]
+- `hart.cpp`, lines `8-18` — [Hart initialization]
+- `hart.cpp`, lines `95-101` — [PC read/write functions]
+- `hart.cpp`, lines `21-55` — [CSR read implementation]
+- `hart.cpp`, lines `61-83` — [CSR write implementation]
+  
 ### CSR Mapping
 
 | CSR | Address | Access |
@@ -151,29 +149,27 @@ Each HART has a non-addressable program counter and the required CSRs with the c
 A function takes a value and a sign-bit index and extends that value to 32 bits without loops or conditionals.
 
 ### Justification
-[Explain briefly how your sign-extension function works and state that it contains no loop, if/else, ternary, or switch.]
+The function takes and isolates the sign bit, creates a full mask with that bit depending on its sign, then shifts the mask to the left of the value. The function then ORs the mask to the value and returns it. 
+This method works on all values for the sign index.
 
 ### Code Locations
-- `sign_extend.hpp`, lines `[start-end]` — [function declaration]
-- `sign_extend.cpp`, lines `[start-end]` — [branchless sign-extension implementation]
+- `sign_extend.cpp`, lines `8-24` — [branchless sign-extension implementation]
 
 ---
 
 # Additional Context
 
-[Add any context the GTA needs because only the Part I files are being submitted.]
+- At the moment, the memory is not initalized, as it would need to be intialized after the config file is read, and there is no main file to read the configuration then update the memory.
+- Once again, there is not a nested class for the CSR register, as the Hart just has all of the data for the CSR stored directly in the Hart.
 
-Example:
 
-- The `Registers` object is owned by each `Hart`, so every HART has an independent register file.
-- Physical RAM is managed by the `Memory` class.
-- CSR access is handled by the `Hart` class using CSR register numbers rather than array indices.
-- The stack pointer is intentionally not initialized by the machine because the project writeup specifies that the provided start code will initialize it.
+# AI Disclaimer
+
+I, Finn Sparks, promise that AI did not write any of the code for this project outside of tests and test files that are not included in this submission. Open-AI's ChatGPT 5.6 wrote the template for this markdown file, but all of the code refrences and justifications were hand written and correct. Open-AI's ChatGPT 5.6 also helped me conceptually thoughout this project. 
 
 ---
 
 # Final Self-Assessment
 
-I believe this submission earns **[X.X / 5.0]** for Part I.
+I believe this submission earns **[5.0 / 5.0]** for Part I.
 
-[Any short final explanation you want to include.]

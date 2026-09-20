@@ -5,7 +5,11 @@
 
 
 /**
+ * This is the memory class (may switch to machine class later)
  * 
+ * Allows for the allocation of the ram size in the constructor and the reading
+ * and writng of memory in the API. 
+ * Each address `N` matches to the `N`th address.
  */
 class Memory {
     public:

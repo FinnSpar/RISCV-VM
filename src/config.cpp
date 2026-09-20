@@ -6,12 +6,30 @@
 #include <sstream>
 #include <cstdint>
 
+/**
+ * The main parsing function
+ * 
+ * Takes the command line arguments as prameters
+ *
+ * Goes though the whole arugment list to see if a config file is present
+ * if there is, then it parses that first.
+ * Then this function checks for the rest of the flags in the command line args,
+ * including -i, -o, and -f.
+ * at the end, it makes sure that a -i flag and file is present. 
+ * 
+ */
 Config Config::parseConfig(uint32_t argc, char* argv[]){
     Config config;
     bool hasI = false;
+
+    //checks for file flag in command line args
     for (uint32_t i = 0; i < argc; ++i) {
         if(std::string(argv[i]) == "-f"){
+             if (i + 1 >= argc) {
+                throw std::invalid_argument(std::string(argv[i]) + " has no value");
+            }
             std::string fileName(argv[i + 1]);
+            //if there is, go to file parsing function
             config.parseConfigFile(fileName);
             break;
         }
@@ -19,7 +37,9 @@ Config Config::parseConfig(uint32_t argc, char* argv[]){
 
     std::string a;
     std::string v;
+    //itterates though all command line args again
     for(uint32_t i = 1; i < argc; i++){
+        //checks for -i, -o, and -f
         if(std::string(argv[i]) == "-i"){
             hasI = true;
             if (i + 1 >= argc) {
@@ -53,11 +73,13 @@ Config Config::parseConfig(uint32_t argc, char* argv[]){
             }else{
                 throw std::invalid_argument(a + " is not a valid argument");
             }
+            //if not -i, -o, -f, then apply/check the rest of the flags
             config.applySetting(a, v);
             i++;
         }
     }
 
+    //if there was no -i flag present, then throw error
     if(!hasI){
         throw std::invalid_argument("Missing required -i input ELF file");
     }
@@ -65,26 +87,37 @@ Config Config::parseConfig(uint32_t argc, char* argv[]){
     return config;
 }
 
+/**
+ * This function gets called when there is a function present
+ * 
+ * it clears out all of the clutter present in the file and calls
+ * the applySetting function for each flag.
+ */
 void Config::parseConfigFile(std::string filename){
 
+    //checks to see if there is a working file
     std::ifstream confFile(filename);
     if (!confFile.is_open()) {
         throw std::runtime_error("Could not open config file");
     }
     
+    //parses through the file line by line
     std::string line;
     while (std::getline(confFile, line)) {
         size_t commentPos = line.find('#');
 
+        //clears out the comments
         if (commentPos != std::string::npos) {
             line = line.substr(0, commentPos);
         }
     
+        //removes empty lines
         if (line.find_first_not_of(" \t\r\n") == std::string::npos) {
             continue;
         }
 
 
+        //uses a string stream to separate the argument to the value
         std::istringstream iss(line);
         std::string arg;
         std::string value;
@@ -95,36 +128,47 @@ void Config::parseConfigFile(std::string filename){
 }
 
 
-//this function is meant to 
-
-//ADD VERSION THAT IS DECIMAL AND HEX
+/**
+ * This function takes the value and turns the suffixed(and non-suffixed)
+ * 
+ * values and multiplies them out. 
+ * Supports both hex and decuimal with the hex bool.
+ */
 uint64_t suffix(std::string value, std::string arg, bool hex){
+    //should not happen, but does not allow empy value
     if(value.empty()){
         throw std::invalid_argument("empty argument for " + arg);
     }
 
-    uint32_t multipliter = 1;
+    /*
+     * has a base multiplier, and increases the multiplier based 
+     * on the suffix and the base type. multiplies the base value 
+     * to the multiplier. 
+     * 
+     * If there is a suffix present, then it popps it off.
+    */
+    uint32_t multiplier = 1;
     std::string v = value;
     if(value.back() == 'G'){
         v.pop_back();
         if(hex){
-            multipliter = 1073741824;
+            multiplier = 1073741824;
         }else {
-            multipliter = 1000000000;
+            multiplier = 1000000000;
         }
     }else if(value.back() == 'M'){
         v.pop_back();
         if(hex){
-            multipliter = 1048576;
+            multiplier = 1048576;
         }else{
-            multipliter = 1000000;
+            multiplier = 1000000;
         }
     }else if(value.back() == 'K'){
         v.pop_back();
         if(hex){
-            multipliter = 1024;
+            multiplier = 1024;
         }else {
-            multipliter = 1000;
+            multiplier = 1000;
         }
     }else if(isalpha(value.back())){
         throw std::invalid_argument("argument for \"" + arg + "\" is invalid: " + value);
@@ -132,10 +176,10 @@ uint64_t suffix(std::string value, std::string arg, bool hex){
 
     uint64_t number = argsetter(v, arg);
 
-    return (number *= multipliter);
+    return (number *= multiplier);
 }
 
-
+//Takes in a string and turns it into an integer
 uint64_t argsetter(std::string value, std::string arg){
     size_t pos;
     uint64_t number = std::stoull(value, &pos);
@@ -145,6 +189,14 @@ uint64_t argsetter(std::string value, std::string arg){
     return number;
 }
 
+
+/*
+ * This is the main function of the config.cpp.
+ * 
+ * it takes an argument and its value and checks it against all of the flags.
+ * each flag can be found here, exept -i, -o, and -f.
+ * Checks each flag and throws flags if somthing is wrong.
+*/
 void Config::applySetting(std::string arg, std::string value){
     uint64_t temp;
     if(arg == "m"){
@@ -223,7 +275,11 @@ void Config::applySetting(std::string arg, std::string value){
                 
                 argsetter(ways, arg);
 
-                if(type == "sa"){c2 = value;}
+                if(type == "sa"){
+                    c2 = value;
+                }else{
+                    throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
+                }
             }
         }else if(arg == "c3"){
             if(value == "dm" || value == "fa"){
@@ -236,7 +292,11 @@ void Config::applySetting(std::string arg, std::string value){
                 
                 argsetter(ways, arg);
 
-                if(type == "sa"){c3 = value;}
+                if(type == "sa"){
+                    c3 = value;
+                }else{
+                    throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
+                }
             }
         }else if (arg == "cS1"){
             temp = suffix(value, arg, true); 

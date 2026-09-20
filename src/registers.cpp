@@ -2,7 +2,8 @@
 #include <stdexcept>
 #include <cstdint>
 
-
+//register read funtion that returns the value at the given index.
+//if the index is 0, then return 0. if index is greater than 32, throw an error.
 uint32_t Registers::read(uint8_t index) const{
     if(index >= 32){
         throw std::out_of_range("Reaching out of bounds");
@@ -13,6 +14,8 @@ uint32_t Registers::read(uint8_t index) const{
     return registers[index];
 }
 
+//wrapper function that writes the given value to the register. 
+// if you attempt to write to 0, nothing happens and silently continue.
 void Registers::write(uint8_t index, uint32_t value){
     if(index >= 32){
         throw std::out_of_range("Reaching out of bounds");

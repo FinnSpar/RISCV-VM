@@ -3,6 +3,8 @@
 #include <limits>
 #include <stdexcept>
 
+
+//Hart constructor that sets all to 0 except the id and the mmu bool.
 Hart::Hart(uint32_t id, bool mmu)
     : pc(0),
       hartID(id),
@@ -15,6 +17,7 @@ Hart::Hart(uint32_t id, bool mmu)
 {
 }
 
+//read the csr value based on the csr. all csrs are readable.
 uint32_t Hart::readCSR(uint16_t address) const{
     switch(address) {
         //mhartid
@@ -51,6 +54,10 @@ uint32_t Hart::readCSR(uint16_t address) const{
     }
 }
 
+
+//Writes to the satp register if the mmu is enabled.
+//otherwise this function does nothing.
+//most things cannot be written to. 
 void Hart::writeCSR(uint16_t address, uint32_t value){
     switch(address) {
         //satp write, mmu needs to be enabled
@@ -75,7 +82,7 @@ void Hart::writeCSR(uint16_t address, uint32_t value){
     }
 }
 
-
+//wrapper functions that read and write registers
 uint32_t Hart::readRegister(uint8_t index)const{
     return registers.read(index);
 }
@@ -84,6 +91,7 @@ void Hart::writeRegister(uint8_t index, uint32_t value){
     registers.write(index,value);
 }
 
+//wrapper functions that read and write registers.
 uint32_t Hart::getPC() const{
     return pc;
 }
@@ -91,5 +99,3 @@ uint32_t Hart::getPC() const{
 void Hart::setPC(uint32_t value) {
     pc = value;
 }
-
-
