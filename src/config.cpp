@@ -227,7 +227,6 @@ void Config::applySetting(std::string arg, std::string value){
 
         }else if(arg == "harts"){
             temp = argsetter(value, arg);
-            std::cout << temp << std::endl;
             if(temp >= 1 && temp <= 16){
                 harts = temp;
             }else{
