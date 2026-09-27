@@ -52,5 +52,8 @@ void Memory::write(uint32_t address, uint8_t size, uint32_t val){
         memory[address + i] = lower;
     }
 
+}
 
+uint64_t Memory::getSize(){
+    return max_size;
 }

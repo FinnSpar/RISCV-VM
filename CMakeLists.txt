@@ -17,6 +17,7 @@ add_executable(ISAProject
     src/hart.cpp
     src/debug.cpp
     src/sign_extend.cpp
+    src/elf.cpp
 )
 
 target_include_directories(ISAProject PRIVATE

@@ -19,6 +19,7 @@ class Memory {
         } 
         uint32_t read(uint32_t address, uint8_t size);
         void write(uint32_t address, uint8_t size, uint32_t val);
+        uint64_t getSize();
         
     private:
         std::unique_ptr<uint8_t[]> memory;

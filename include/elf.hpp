@@ -12,14 +12,18 @@ struct ELFHeader{
 };
 
 struct ProgramHeader{
-    uint32_t pType; 
-    uint32_t pOffset; 
-    uint32_t pVaddr;
-    uint32_t pfilesz;
-    uint32_t pMemsz;
+    uint32_t p_type; 
+    uint32_t p_offset; 
+    uint32_t p_vaddr;
+    uint32_t p_filesz;
+    uint32_t p_memsz;
     uint32_t p_paddr;
     uint32_t p_flags;
     uint32_t p_align;
 };
 
 ELFHeader parseELFHeader(const std::string& file);
+
+std::vector<ProgramHeader> parseProgramHeader(const std::string& file, const ELFHeader& h);
+
+void loadELF(const std::string& file, const std::vector<ProgramHeader>& headers, Memory& mem);
