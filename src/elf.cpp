@@ -223,7 +223,5 @@ void loadELF(const std::string& file, const std::vector<ProgramHeader>& headers,
                 mem.write(headers[i].p_vaddr + f, 1, 0);
             }  
         }
-
     }
-
 }
