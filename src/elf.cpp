@@ -1,15 +1,16 @@
 #include "elf.hpp"
 #include "memory.hpp"
+#include "hart.hpp"
 #include <fstream>
 #include <vector>
 
 
 /**
- * This funciton will take in the name of the ELF file from the configuration
+ * This function will take in the name of the ELF file from the configuration
  * and parse through the header of the file. 
- * It will both check all of the functions of the file to make sure that it is
+ * It will both check all of the required ELF header feilds to make sure that it is
  * for the correct type of architecture as well as store the important information
- * in the ELFHeader class for later use.
+ * in the ELFHeader struct for later use.
  */
 ELFHeader parseELFHeader(const std::string& file){
     //open the elf file
@@ -31,7 +32,7 @@ ELFHeader parseELFHeader(const std::string& file){
         throw std::runtime_error("Invalid ELF magic");
     }
 
-    //checks to make sure that file is an ececutable.
+    //checks to make sure that file is an executable.
     if(!(buffer[16] == 0x02 && buffer[17] == 0x00)){
         throw std::runtime_error("ELF file is not an executable");
     }
@@ -41,14 +42,19 @@ ELFHeader parseELFHeader(const std::string& file){
         throw std::runtime_error("ELF file is not RISC-V");
     }    
 
-    //checks if the ELF file is for 32 bit architecture
+    //checks if the ELF file is for 32-bit architecture
     if(!(buffer[4] == 0x01)){
         throw std::runtime_error("ELF file is not 32 bit");
     }    
 
-    //chcks to make sure ELF file is little endian
+    //checks if the ELF file has e_osabi == 0
+    if(!(buffer[7] == 0)){
+        throw std::runtime_error("ELF file e_osabi != 0");
+    }
+
+    //chcks to make sure ELF file is little-endian
     if(!(buffer[5] == 0x01)){
-        throw std::runtime_error("ELF file is not little endian");
+        throw std::runtime_error("ELF file is not little-endian");
     }
 
     //checks if version == 1
@@ -92,34 +98,50 @@ ELFHeader parseELFHeader(const std::string& file){
     return head;
 }
 
+/**
+ * This function is to take the info given from the ELF file and make a vector of ProgramHeaders.
+ * This function also opens the ELF file, and writes the header for each decalred in the ELF header.
+ * Only loads PT_LOAD entries.
+ */
 std::vector<ProgramHeader> parseProgramHeader(const std::string& file, const ELFHeader& h){
+    //open the file and chekc to see its open.
     std::ifstream ELFFile(file, std::ios::binary);
     if (!ELFFile.is_open()) {
         throw std::runtime_error("Could not open ELF file");
     }
 
+    //check to see if header is correct size
     if (h.ePhentsize != 32) {
         throw std::runtime_error("Unsupported program header size");
     }   
 
+    //create the vector of headers, for each loop another header will be made
     std::vector<ProgramHeader> headers;
 
+    //seek to the e_phoff location, check to see if it worked.
     ELFFile.seekg(h.ePhoff, std::ios::beg);
     if (!ELFFile) {
         throw std::runtime_error("Could not seek to program header table");
     }
 
+    //loop through each header that needs to be made.
     for(uint32_t i = 0; i < h.ePhnum; i++){
         ProgramHeader header;
 
-        
+    
+        //each program header is 32 bytes, so we set the buffer to 32
         uint8_t buffer[32];
         ELFFile.read(reinterpret_cast<char*>(buffer), 32);
-    
+        
+        //every time it reads more from the buffer, this checks to make sure that 
+        //there is more to the file 
         if (!ELFFile) {
             throw std::runtime_error("Program header is incomplete or could not be read");
         }
 
+        /* This section is taking what was in the buffer and taking it in little-endian
+            bytes and putting them in the Program Header
+        */
         uint32_t value = 0;
 
         value |= static_cast<uint32_t>(buffer[0]);
@@ -177,6 +199,8 @@ std::vector<ProgramHeader> parseProgramHeader(const std::string& file, const ELF
         value |= static_cast<uint32_t>(buffer[31]) << 24;
         header.p_align = value;
 
+
+        //if the header is PT_LOAD == 1, then it is a header that needs to be stored.
         if(header.p_type == 1){
             headers.push_back(header);
         }
@@ -185,17 +209,25 @@ std::vector<ProgramHeader> parseProgramHeader(const std::string& file, const ELF
     return headers;
 }
 
+/**
+ * This function takes what is in the program headers and writes that code
+ * into the machine memory.
+ * 
+ */
 void loadELF(const std::string& file, const std::vector<ProgramHeader>& headers, Memory& mem){
     std::ifstream ELFFile(file, std::ios::binary);
     if (!ELFFile.is_open()) {
         throw std::runtime_error("Could not open ELF file");
     }
 
+    //loop though every single program header, writing to memory for each one.
     for(uint32_t i = 0; i < headers.size(); i++){
+        //An error check to make sure that the memory to be written is not bigger than the space to be written to.
         if(headers[i].p_memsz < headers[i].p_filesz){
             throw std::runtime_error("ELF segment p_memsz is smaller than p_filesz");
         }
         
+        //make sure that the seek did not exceed the end of the file.
         ELFFile.seekg(headers[i].p_offset, std::ios::beg);
         if (!ELFFile) {
             throw std::runtime_error("Could not seek to ELF segment");
@@ -209,15 +241,19 @@ void loadELF(const std::string& file, const std::vector<ProgramHeader>& headers,
             throw std::runtime_error("The segment data does not exist");
         }
 
+        //Checks to make sure that the program is not writing past the end of memory. uses
+        //getsize() to get the max size of the memory.
         if (headers[i].p_vaddr > mem.getSize() || headers[i].p_memsz > mem.getSize() - headers[i].p_vaddr) {
             throw std::out_of_range("ELF segment exceeds machine memory");
         }
 
+        //writing info to memory byte-by-byte
         for(uint32_t j = 0; j < buffer.size(); j++){
             mem.write(headers[i].p_vaddr + j, 1, buffer[j]);
         }
 
 
+        //writing the zero padding.
         if(headers[i].p_memsz > headers[i].p_filesz){
             for(uint32_t f = headers[i].p_filesz; f < headers[i].p_memsz; f++){
                 mem.write(headers[i].p_vaddr + f, 1, 0);
@@ -225,3 +261,10 @@ void loadELF(const std::string& file, const std::vector<ProgramHeader>& headers,
         }
     }
 }
+
+
+//to be called last, sets the program counter to the value of e_entry.
+void setEntryPoint(Hart& hart, const ELFHeader& header){
+    hart.setPC(header.eEntry);
+}
+

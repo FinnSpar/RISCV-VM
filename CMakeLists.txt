@@ -18,6 +18,7 @@ add_executable(ISAProject
     src/debug.cpp
     src/sign_extend.cpp
     src/elf.cpp
+    src/fetch.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
