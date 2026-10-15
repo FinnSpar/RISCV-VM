@@ -35,7 +35,7 @@ struct FetchStage{
     private:
         Instruction current;
         Instruction next;
-
+        uint32_t nextPC;
     public:
 
         //the two fucntions that will write to the current and next instruction. 

@@ -30,6 +30,11 @@ class Hart{
         uint32_t getPC() const;
         void setPC(uint32_t value);
 
+        //used to increment the counter each time an instruction is fetched. 
+        //used to get the number for the counter.
+        void incrementInstret();
+        uint32_t getInstret();
+
     private:
         //each hart gets its own 32 registers
         Registers registers;

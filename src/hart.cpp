@@ -99,3 +99,17 @@ uint32_t Hart::getPC() const{
 void Hart::setPC(uint32_t value) {
     pc = value;
 }
+
+
+
+/**
+ * Functions to increment the counter and return the counter.
+ * There is no function to set is as you will never increase it more than one at a time.
+ */
+void Hart::incrementInstret(){
+    instret++;
+}
+
+uint32_t Hart::getInstret(){
+    return instret;
+}
