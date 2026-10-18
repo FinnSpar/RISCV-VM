@@ -2,6 +2,7 @@
 #include "memory.hpp"
 
 #include <cstdint>
+#include <vector>
 
 #pragma once
 
@@ -13,16 +14,27 @@
 struct Instruction{
     public:
 
-    uint32_t inst;
-    uint32_t left;
-    uint32_t right;
-    uint32_t result;
-    uint32_t disp_strval;
+    uint32_t inst = 0;
+    uint32_t left = 0;
+    uint32_t right = 0;
+    uint32_t result = 0;
+    uint32_t disp_strval = 0;
     
-    uint8_t rd;
-    uint8_t memop;
-    uint8_t aloup;
+    uint8_t rd = 0;
+    uint8_t memop = 0;
+    uint8_t aloup = 0;
 };
+
+/* This is a simple struct that essentially makes a tuple for both the 
+ * program counter and the histroy for that PC for each Branch Predictor
+ * entry.
+*/
+struct BPEntry{
+    uint32_t PC = 0;
+    uint8_t history;
+    bool valid;
+};
+
 
 /**
  * This struct is in charge of reading from memory on the rising edge,
@@ -36,10 +48,25 @@ struct FetchStage{
         Instruction current;
         Instruction next;
         uint32_t nextPC;
+        uint32_t bpdDefault;
+        uint32_t replacementIndex;
+        
+        //The Branch Predictor Table.
+        std::vector<BPEntry> BPTable;
+
+        void insert(uint32_t PC);
+        BPEntry* lookup(uint32_t PC);
     public:
+
+        FetchStage(uint32_t bpSize, uint32_t bpdDefault);
 
         //the two fucntions that will write to the current and next instruction. 
         void rising_edge(Hart& h, Memory& m);
-        void falling_edge();
-};
+        void falling_edge(Hart& h);
 
+        //These functions are for the branch predictor table
+        void getPrediction(uint32_t PC);
+        void recordBranchOutcome(uint32_t PC, bool taken);
+        
+        const Instruction& getCurrent() const;
+};
