@@ -22,7 +22,7 @@ struct Instruction{
     
     uint8_t rd = 0;
     uint8_t memop = 0;
-    uint8_t aloup = 0;
+    uint8_t aluop = 0;
 };
 
 /* This is a simple struct that essentially makes a tuple for both the 
@@ -31,8 +31,8 @@ struct Instruction{
 */
 struct BPEntry{
     uint32_t PC = 0;
-    uint8_t history;
-    bool valid;
+    uint8_t history = 0;
+    bool valid = false;
 };
 
 
@@ -48,24 +48,29 @@ struct FetchStage{
         Instruction current;
         Instruction next;
         uint32_t nextPC;
-        uint32_t bpdDefault;
+        uint8_t bpdDefault;
         uint32_t replacementIndex;
+        
+        bool nextPredictedTaken;
+        bool currentPredictedTaken;
         
         //The Branch Predictor Table.
         std::vector<BPEntry> BPTable;
 
         void insert(uint32_t PC);
         BPEntry* lookup(uint32_t PC);
+        bool predictTaken(uint8_t history);
+
     public:
 
-        FetchStage(uint32_t bpSize, uint32_t bpdDefault);
+        FetchStage(uint32_t bpSize, uint8_t bpdDefault);
 
         //the two fucntions that will write to the current and next instruction. 
         void rising_edge(Hart& h, Memory& m);
         void falling_edge(Hart& h);
 
         //These functions are for the branch predictor table
-        void getPrediction(uint32_t PC);
+        bool getPrediction(uint32_t PC);
         void recordBranchOutcome(uint32_t PC, bool taken);
         
         const Instruction& getCurrent() const;

@@ -8,8 +8,12 @@
  * once per clock cycle. It also increments the Instret counter. 
 */
 void FetchStage::rising_edge(Hart& h, Memory& m){
-    next.inst = m.read(h.getPC(), 4);
-    nextPC = h.getPC() + 4;
+    uint32_t currentPC = h.getPC();
+
+    next.inst = m.read(currentPC, 4);
+
+    nextPredictedTaken = getPrediction(currentPC);
+    nextPC = currentPC + 4;
 
     h.incrementInstret();
 }
@@ -19,6 +23,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 */
 void FetchStage::falling_edge(Hart& h){
     current = next;
+    currentPredictedTaken = nextPredictedTaken;
     h.setPC(nextPC);
 }
 
@@ -32,7 +37,7 @@ void FetchStage::insert(uint32_t PC){
         return;
     }
     bool found = false;
-    for(size_t i = 0; i < BPTable.size(); i++){
+    for(std::size_t i = 0; i < BPTable.size(); i++){
         if(BPTable[i].valid == false){
             BPTable[i].valid = true;
             BPTable[i].PC = PC;
@@ -51,7 +56,7 @@ void FetchStage::insert(uint32_t PC){
 
 
 BPEntry* FetchStage::lookup(uint32_t PC){
-    for(size_t i = 0; i < BPTable.size(); i++){
+    for(std::size_t i = 0; i < BPTable.size(); i++){
         if(PC == BPTable[i].PC && BPTable[i].valid == true){
             return &BPTable[i];
         }
@@ -74,13 +79,31 @@ void FetchStage::recordBranchOutcome(uint32_t PC, bool taken){
     entry->history = ((entry->history << 1) | taken) & 0b11;
 }
 
-void FetchStage::getPrediction(uint32_t PC){
+bool FetchStage::getPrediction(uint32_t PC){
+    if(BPTable.size() == 0){
+        return false;
+    }
+
+    BPEntry* entry = lookup(PC);
+
+    if(entry == nullptr){
+        return predictTaken(bpdDefault);
+    }
     
+    return predictTaken(entry->history);
+}
+
+bool FetchStage::predictTaken(uint8_t history){
+    if((history & 0b10) != 0){
+        return true;
+    }else{
+        return false;
+    }
 }
 
 /* A constructor for the fetch stage object that determines the size of the 
 */
-FetchStage::FetchStage(uint32_t bpSize, uint32_t bpdD){
+FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
     BPTable.resize(bpSize);
     bpdDefault = bpdD;
     replacementIndex = 0;
