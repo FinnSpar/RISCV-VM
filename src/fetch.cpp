@@ -13,7 +13,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
     next.inst = m.read(currentPC, 4);
 
     nextPredictedTaken = getPrediction(currentPC);
-    nextPC = currentPC + 4;
+    next.pc = currentPC + 4;
 
     h.incrementInstret();
 }
@@ -24,7 +24,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 void FetchStage::falling_edge(Hart& h){
     current = next;
     currentPredictedTaken = nextPredictedTaken;
-    h.setPC(nextPC);
+    h.setPC(next.pc);
 }
 
 //Returns the current Instruction Object.
@@ -107,5 +107,6 @@ FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
     BPTable.resize(bpSize);
     bpdDefault = bpdD;
     replacementIndex = 0;
+    
 }
 

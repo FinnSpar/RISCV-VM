@@ -196,5 +196,3 @@ This implementation provides the Part III instruction-fetch stage using the requ
 The fetch stage also contains a runtime-sized branch predictor table. Entries are keyed by branch-instruction PC and contain a 2-bit history value. Previously unseen branches use the configured default prediction, while a zero-sized table disables prediction. Actual branch outcomes are recorded using the required two-bit shift-register operation.
 
 The implementation compiles cleanly with my CMake build. A comprehensive test program was also run successfully to verify basic fetching, little-endian instruction values, two-phase PC advancement, sequential fetches, default predictor states, shift-register transitions, independent branch histories, table replacement, disabled prediction, and fetching from a nonzero PC.
-
-> **Before submission:** verify the final line numbers in `fetch.hpp` and `fetch.cpp` after any comment or formatting changes. Also ensure the `Instruction` field on `fetch.hpp` line 25 is named `aluop` exactly as specified by the rubric (the current pasted header spells it `aloup`).

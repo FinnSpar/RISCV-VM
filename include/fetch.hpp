@@ -15,6 +15,7 @@ struct Instruction{
     public:
 
     uint32_t inst = 0;
+    uint32_t pc = 0;
     uint32_t left = 0;
     uint32_t right = 0;
     uint32_t result = 0;
@@ -47,7 +48,7 @@ struct FetchStage{
     private:
         Instruction current;
         Instruction next;
-        uint32_t nextPC;
+        //uint32_t nextPC;
         uint8_t bpdDefault;
         uint32_t replacementIndex;
         
