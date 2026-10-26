@@ -113,3 +113,9 @@ void Hart::incrementInstret(){
 uint32_t Hart::getInstret(){
     return instret;
 }
+
+
+void Hart::setParkStatus(bool i, ParkReason r){
+    isParked = i;
+    reason = r;
+}

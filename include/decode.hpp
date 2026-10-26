@@ -40,7 +40,7 @@ struct decodeStage{
     public:
 
         void rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled);
-        void falling_edge(Hart& h);
+        void falling_edge();
 
         
         const Instruction& getCurrentDecode() const;

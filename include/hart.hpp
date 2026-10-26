@@ -3,6 +3,18 @@
 #include "registers.hpp"
 #include <cstdint>
 
+
+
+enum ParkReason{
+    None,
+    StopHart,
+    AmoStorePageFault,
+    LoadPageFault,
+    FetchPageFault,
+    IllegalInstruction,
+    AccessFault
+};
+
 /**
  * This is the Hart class that each hart of the program will be working within
  * 
@@ -35,6 +47,9 @@ class Hart{
         void incrementInstret();
         uint32_t getInstret();
 
+        void setParkStatus(bool i, ParkReason r);
+        
+
     private:
         //each hart gets its own 32 registers
         Registers registers;
@@ -53,4 +68,6 @@ class Hart{
         //used for satp reading and writing
         bool mmuEnabled; 
 
+        bool isParked;
+        ParkReason reason;
 };
