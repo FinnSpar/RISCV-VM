@@ -12,8 +12,11 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 
     next.inst = m.read(currentPC, 4);
 
-    nextPredictedTaken = getPrediction(currentPC);
-    next.pc = currentPC + 4;
+    nextPrediction = predictionMetadata{};
+    nextPrediction.predictedTaken = getPrediction(currentPC);
+    next.pc = currentPC;
+
+    nextPC = currentPC + 4;
 
     h.incrementInstret();
 }
@@ -24,7 +27,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 void FetchStage::falling_edge(Hart& h){
     current = next;
     currentPredictedTaken = nextPredictedTaken;
-    h.setPC(next.pc);
+    h.setPC(nextPC);
 }
 
 //Returns the current Instruction Object.

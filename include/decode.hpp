@@ -34,6 +34,10 @@ struct decodeStage{
         Instruction current;
         Instruction next;
 
+        predictionMetadata currentPrediction;
+        predictionMetadata nextPrediction;
+
+
         InstType getInstType(const Instruction& I);
         std::optional<AluOp> getRAluType(uint8_t funct3, uint8_t funct7, bool mmuEnabled);
 

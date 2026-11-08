@@ -26,6 +26,11 @@ struct Instruction{
     uint8_t aluop = 0;
 };
 
+struct predictionMetadata{
+    bool predictedTaken = false;
+    uint32_t predictedNextPC = 0;
+};
+
 /* This is a simple struct that essentially makes a tuple for both the 
  * program counter and the histroy for that PC for each Branch Predictor
  * entry.
@@ -48,12 +53,13 @@ struct FetchStage{
     private:
         Instruction current;
         Instruction next;
-        //uint32_t nextPC;
+
+        predictionMetadata currentPrediction;
+        predictionMetadata nextPrediction;
+
+        uint32_t nextPC = 0;
         uint8_t bpdDefault;
         uint32_t replacementIndex;
-        
-        bool nextPredictedTaken;
-        bool currentPredictedTaken;
         
         //The Branch Predictor Table.
         std::vector<BPEntry> BPTable;
