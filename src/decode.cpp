@@ -2,6 +2,7 @@
 #include "sign_extend.hpp"
 
 #include <optional>
+#include <stdint.h>
 
 
 

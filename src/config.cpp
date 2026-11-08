@@ -132,7 +132,7 @@ void Config::parseConfigFile(std::string filename){
  * This function takes the value and turns the suffixed(and non-suffixed)
  * 
  * values and multiplies them out. 
- * Supports both hex and decuimal with the hex bool.
+ * Supports both hex and decimal with the hex bool.
  */
 uint64_t suffix(std::string value, std::string arg, bool hex){
     //should not happen, but does not allow empy value
@@ -145,7 +145,7 @@ uint64_t suffix(std::string value, std::string arg, bool hex){
      * on the suffix and the base type. multiplies the base value 
      * to the multiplier. 
      * 
-     * If there is a suffix present, then it popps it off.
+     * If there is a suffix present, then it   it off.
     */
     uint32_t multiplier = 1;
     std::string v = value;
