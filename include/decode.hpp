@@ -43,9 +43,10 @@ struct decodeStage{
 
     public:
 
-        void rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled);
+        void rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction);
         void falling_edge();
 
         
+        const predictionMetadata& getCurrentPrediction() const;
         const Instruction& getCurrentDecode() const;
 };

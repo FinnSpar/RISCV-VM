@@ -79,6 +79,10 @@ struct FetchStage{
         //These functions are for the branch predictor table
         bool getPrediction(uint32_t PC);
         void recordBranchOutcome(uint32_t PC, bool taken);
+
+        void redirectNext(uint32_t target);
         
         const Instruction& getCurrent() const;
+        const predictionMetadata& getCurrentPrediction() const;
 };
+

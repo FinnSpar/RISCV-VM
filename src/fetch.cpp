@@ -1,5 +1,6 @@
 #include "fetch.hpp"
 #include "memory.hpp"
+#include "sign_extend.hpp"
 
 #include <cstdint>
 
@@ -13,10 +14,24 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
     next.inst = m.read(currentPC, 4);
 
     nextPrediction = predictionMetadata{};
-    nextPrediction.predictedTaken = getPrediction(currentPC);
+    nextPrediction.predictedTaken = false;
+    nextPrediction.predictedNextPC = currentPC + 4;    
     next.pc = currentPC;
 
     nextPC = currentPC + 4;
+
+    uint32_t opcode = next.inst & 0x7F;
+
+    if (opcode == 0b1100011) {
+        nextPrediction.predictedTaken = getPrediction(currentPC);
+        uint32_t imm = (((next.inst >> 31) & 1) << 12) | (((next.inst >> 7) & 1) << 11) | (((next.inst >> 25) & 0x3F) << 5) | (((next.inst >> 8) & 0xF) << 1);
+        uint32_t displacement = signExtend(imm, 12);
+
+        if (nextPrediction.predictedTaken) {
+            nextPC = currentPC + displacement;
+            nextPrediction.predictedNextPC = nextPC;
+        }
+    }
 
     h.incrementInstret();
 }
@@ -26,7 +41,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 */
 void FetchStage::falling_edge(Hart& h){
     current = next;
-    currentPredictedTaken = nextPredictedTaken;
+    currentPrediction = nextPrediction;
     h.setPC(nextPC);
 }
 
@@ -113,3 +128,14 @@ FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
     
 }
 
+const predictionMetadata& FetchStage::getCurrentPrediction() const {
+    return currentPrediction;
+}
+
+void FetchStage::redirectNext(uint32_t target) {
+    next = Instruction{};
+    next.inst = 0x00000013;  // NOP: addi x0, x0, 0
+
+    nextPrediction = predictionMetadata{};
+    nextPC = target;
+}

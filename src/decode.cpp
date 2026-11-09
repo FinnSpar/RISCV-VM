@@ -7,12 +7,14 @@
 
 
 
-void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled){
+void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction){
     Instruction clean;
     next = clean;
     InstType type = getInstType(I);
     next.pc = I.pc;
     next.inst = I.inst;
+
+    nextPrediction = prediction;
 
     switch (type){
         case InstType::R: {
@@ -471,11 +473,13 @@ std::optional<AluOp> decodeStage::getRAluType(uint8_t funct3, uint8_t funct7, bo
 
 void decodeStage::falling_edge(){
     current = next;
+    currentPrediction = nextPrediction;
 }
-
-
 
 const Instruction& decodeStage::getCurrentDecode() const{
     return current;
 }
 
+const predictionMetadata& decodeStage::getCurrentPrediction() const {
+    return currentPrediction;
+}

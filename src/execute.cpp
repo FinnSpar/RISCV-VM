@@ -1,10 +1,55 @@
 #include "execute.hpp"
 #include "decode.hpp"
-#include <stdint.h>
+#include "instruction_utils.hpp"
+
+#include <stdexcept>
 
 
-void executeStage::rising_edge(const Instruction& I){
+std::optional<uint32_t> executeStage::rising_edge(const Instruction& I, const Instruction& exMem, const Instruction& memWb, const predictionMetadata& prediction){        
     next = I;
+
+    bool exMemWrites = writesRegister(exMem) && exMem.rd != 0;
+    bool memWbWrites =writesRegister(memWb) && memWb.rd != 0;
+    bool exMemReady = resultReadyAfterExecute(exMem);
+
+    if (usesRs1(I)) {
+        uint8_t rs1 = getRs1(I);
+
+        if (rs1 == 0) {
+            next.left = 0;
+        } else if (exMemWrites && exMem.rd == rs1) {
+            if (!exMemReady) {
+                throw std::logic_error(
+                    "Dependent instruction reached execute before result was ready"
+                );
+            }
+
+            next.left = exMem.result;
+        } else if (memWbWrites && memWb.rd == rs1) {
+            next.left = memWb.result;
+        }
+    }
+
+    if (usesRs2(I)) {
+        uint8_t rs2 = getRs2(I);
+        uint8_t opcode = I.inst & 0x7F;
+
+        bool isStoreOrAtomic = opcode == 0b0100011 || opcode == 0b0101111;
+
+        uint32_t& operand = isStoreOrAtomic ? next.disp_strval : next.right;
+
+        if (rs2 == 0) {
+            operand = 0;
+        } else if (exMemWrites && exMem.rd == rs2) {
+            if (!exMemReady) {
+                throw std::logic_error("Dependent instruction reached execute before result was ready ()");
+            }
+
+            operand = exMem.result;
+        } else if (memWbWrites && memWb.rd == rs2) {
+            operand = memWb.result;
+        }
+    }
 
     bool N = false;
     bool Z = false;
@@ -126,9 +171,7 @@ void executeStage::rising_edge(const Instruction& I){
 
         if (funct3 == 0b010) {
             next.result = (N != V);
-        }
-
-        if (funct3 == 0b011) {
+        }else if (funct3 == 0b011) {
             next.result =  (C == 0);
         }
     }else if(static_cast<AluOp>(next.aluop) == AluOp::Sub && opcode == 0b1100011){
@@ -156,12 +199,39 @@ void executeStage::rising_edge(const Instruction& I){
         }
     }
 
-    uint32_t actualNextPC = 0;
-    if(branchTaken){
-        actualNextPC = next.pc +  next.disp_strval;
-    }else{
-        actualNextPC = next.pc + 4;
+    bool isBranch = opcode == 0b1100011;
+    bool isJal = opcode == 0b1101111;
+    bool isJalr = opcode == 0b1100111;
+
+    bool actualTaken = false;
+    uint32_t actualNextPC = next.pc + 4;
+
+    if (isBranch) {
+        actualTaken = branchTaken;
+
+        if (actualTaken) {
+            actualNextPC = next.pc + next.disp_strval;
+        }
+    } else if (isJal) {
+        actualTaken = true;
+        actualNextPC = next.pc + next.disp_strval;
+
+        next.result = next.pc + 4;
+    } else if (isJalr) {
+        actualTaken = true;
+        actualNextPC = (next.left + next.right) & ~uint32_t{1};
+        next.result = next.pc + 4;
     }
+
+    if (isBranch || isJal || isJalr) {
+        bool mispredicted = actualTaken != prediction.predictedTaken || actualNextPC != prediction.predictedNextPC;
+
+        if (mispredicted) {
+            return actualNextPC;
+        }
+    }
+
+    return std::nullopt;
 
 }
 

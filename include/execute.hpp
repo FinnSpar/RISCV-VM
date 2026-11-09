@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fetch.hpp"
+#include <optional>
 
 struct executeStage{
     private:
@@ -12,7 +13,7 @@ struct executeStage{
 
     
     public:
-        void rising_edge(const Instruction& I);
+        std::optional<uint32_t> rising_edge(const Instruction& I, const Instruction& exMem, const Instruction& memWb, const predictionMetadata& prediction);        
         void falling_edge();
 
         const Instruction& getCurrentExecute() const;

@@ -21,6 +21,7 @@ add_executable(ISAProject
     src/fetch.cpp
     src/decode.cpp
     src/execute.cpp
+    src/instruction_utils.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
