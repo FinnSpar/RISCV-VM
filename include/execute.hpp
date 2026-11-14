@@ -13,7 +13,7 @@ struct executeStage{
 
     
     public:
-        std::optional<uint32_t> rising_edge(const Instruction& I, const Instruction& exMem, const Instruction& memWb, const predictionMetadata& prediction);        
+        std::optional<uint32_t> rising_edge(const Instruction& I, const Instruction& memWb, const predictionMetadata& prediction);        
         void falling_edge();
 
         const Instruction& getCurrentExecute() const;

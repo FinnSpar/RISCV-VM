@@ -1,18 +1,20 @@
+// Fetch implementation: instruction reads, prediction, and pending redirects.
 #include "fetch.hpp"
 #include "memory.hpp"
 #include "sign_extend.hpp"
 
 #include <cstdint>
 
-/* This is the rising edge of the clock cycle. It goes to the program counter 
- * and reads four byes. It then increases the program counter by four. this is done
- * once per clock cycle. It also increments the Instret counter. 
-*/
+
+// Prepare the next instruction and predicted fetch address. The falling edge
+// publishes these together, keeping the prediction matched to its instruction.
 void FetchStage::rising_edge(Hart& h, Memory& m){
     uint32_t currentPC = h.getPC();
 
     next.inst = m.read(currentPC, 4);
 
+    // Start with fall-through. Only conditional branches consult the table here;
+    // JAL and JALR also keep this default prediction.
     nextPrediction = predictionMetadata{};
     nextPrediction.predictedTaken = false;
     nextPrediction.predictedNextPC = currentPC + 4;    
@@ -24,36 +26,44 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 
     if (opcode == 0b1100011) {
         nextPrediction.predictedTaken = getPrediction(currentPC);
+        // Reassemble the scattered B-type immediate bits. Bit 0 stays zero
+        // because branch offsets are multiples of two bytes.
         uint32_t imm = (((next.inst >> 31) & 1) << 12) | (((next.inst >> 7) & 1) << 11) | (((next.inst >> 25) & 0x3F) << 5) | (((next.inst >> 8) & 0xF) << 1);
-        uint32_t displacement = signExtend(imm, 12);
+        uint32_t displacement = signExtend(imm, 12);  // 12 is the sign-bit index; this also handles backward branches.
 
+        // Follow the same target recorded in the prediction metadata.
         if (nextPrediction.predictedTaken) {
             nextPC = currentPC + displacement;
             nextPrediction.predictedNextPC = nextPC;
         }
     }
 
+    // Currently counted at fetch, even if this instruction is later squashed.
+    // This is a fetch-time count, not a count of completed instructions.
     h.incrementInstret();
 }
 
-/* Called durring the falling edge. Writes/ updates the instruction object
- * for the next stage of the pipeline. 
-*/
+
+// Publish the prepared instruction and prediction, then advance or redirect PC.
 void FetchStage::falling_edge(Hart& h){
     current = next;
     currentPrediction = nextPrediction;
     h.setPC(nextPC);
 }
 
-//Returns the current Instruction Object.
+
+// Expose the published instruction, not the pending rising-edge work.
 const Instruction& FetchStage::getCurrent() const{
     return current;
 }
 
+// Assign an entry for a missing branch. The caller checks for an existing entry
+// first; new and replacement entries both start with the default history.
 void FetchStage::insert(uint32_t PC){
     if(BPTable.size() == 0){
         return;
     }
+    // Use an unassigned slot before replacing any recorded branch.
     bool found = false;
     for(std::size_t i = 0; i < BPTable.size(); i++){
         if(BPTable[i].valid == false){
@@ -64,6 +74,7 @@ void FetchStage::insert(uint32_t PC){
             break;
         }
     }
+    // Once full, rotate through the table in round-robin order.
     if(!found){
         BPTable[replacementIndex].PC = PC;
         BPTable[replacementIndex].history = bpdDefault;
@@ -73,6 +84,7 @@ void FetchStage::insert(uint32_t PC){
 }
 
 
+// Search by instruction address; unused slots cannot match, even at PC zero.
 BPEntry* FetchStage::lookup(uint32_t PC){
     for(std::size_t i = 0; i < BPTable.size(); i++){
         if(PC == BPTable[i].PC && BPTable[i].valid == true){
@@ -82,6 +94,8 @@ BPEntry* FetchStage::lookup(uint32_t PC){
     return nullptr;
 }
 
+// Record a resolved branch outcome. The caller must supply the actual result,
+// including when the prediction was correct; fetching alone does not update it.
 void FetchStage::recordBranchOutcome(uint32_t PC, bool taken){
     if(BPTable.size() == 0){
         return;
@@ -94,9 +108,13 @@ void FetchStage::recordBranchOutcome(uint32_t PC, bool taken){
         entry = lookup(PC);
 
     }
+    // Move the previous outcome into bit 1 and put the newest in bit 0.
+    // Keep only those two bits; this is a shift history, not a counter.
     entry->history = ((entry->history << 1) | taken) & 0b11;
 }
 
+// Return not-taken when disabled, the default for an unseen branch, or the
+// stored prediction. Looking up a prediction does not allocate an entry.
 bool FetchStage::getPrediction(uint32_t PC){
     if(BPTable.size() == 0){
         return false;
@@ -111,6 +129,7 @@ bool FetchStage::getPrediction(uint32_t PC){
     return predictTaken(entry->history);
 }
 
+// Use bit 1 (the older of the two stored outcomes) as the prediction.
 bool FetchStage::predictTaken(uint8_t history){
     if((history & 0b10) != 0){
         return true;
@@ -119,8 +138,8 @@ bool FetchStage::predictTaken(uint8_t history){
     }
 }
 
-/* A constructor for the fetch stage object that determines the size of the 
-*/
+
+// Allocate initially invalid predictor entries and start replacement at slot 0.
 FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
     BPTable.resize(bpSize);
     bpdDefault = bpdD;
@@ -128,13 +147,17 @@ FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
     
 }
 
+// Expose the prediction belonging to the published instruction.
 const predictionMetadata& FetchStage::getCurrentPrediction() const {
     return currentPrediction;
 }
 
+// Discard pending fetch work and stage a corrected PC for the falling edge.
+// Call after rising_edge so its work cannot overwrite this redirect. This only
+// clears fetch output; the caller must arrange any required decode squash too.
 void FetchStage::redirectNext(uint32_t target) {
     next = Instruction{};
-    next.inst = 0x00000013;  // NOP: addi x0, x0, 0
+    next.inst = 0x00000013;  // NOP: addi x0, x0, 0 has no register effect.  
 
     nextPrediction = predictionMetadata{};
     nextPC = target;
