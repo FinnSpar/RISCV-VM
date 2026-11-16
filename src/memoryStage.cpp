@@ -1,0 +1,114 @@
+#include "fetch.hpp"
+#include "memoryStage.hpp"
+#include "sign_extend.hpp"
+
+#include <stdexcept>
+#include <cstdint>
+
+memoryStage::memoryStage(MemorySystem& m, Hart& h) : hart(h), memSys(m){
+    current.inst = 0x00000013;
+    next.inst = 0x00000013;
+}
+
+void memoryStage::rising_edge(const Instruction& I){ 
+    next = I;
+
+    uint8_t opcode = (next.inst) & 0b1111111;
+    bool isAtomic = false;
+    if(opcode == 0x2F){
+        isAtomic = true;
+    }
+
+    ///Pass through instructions. 
+    if((next.memop == 0) && (!isAtomic)){
+        return;
+    }
+
+    if(isAtomic){
+        //Impplent this soon!!!
+        throw std::runtime_error("Atomic operations do not work yet");
+    }
+
+    
+    switch (next.memop){
+    case 0b101:{ //SB
+         MemoryReply reply = memSys.write(next.result, 1, next.disp_strval, hart);
+
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+
+        break;
+    }
+    case 0b110:{ //SH
+        MemoryReply reply = memSys.write(next.result, 2, next.disp_strval, hart);
+
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+        break;
+    }
+    case 0b111:{ //SW
+        MemoryReply reply = memSys.write(next.result, 4, next.disp_strval, hart);
+
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+        break;
+    }
+    case 0b001:{ //LB / LBU
+        MemoryReply reply = memSys.read(next.result, 1, hart, AccessKind::Load);
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+        uint32_t data = reply.data;
+        uint8_t funct3 = (next.inst >> 12) & 0b111;
+        if(funct3 == 0b000){
+            next.result = signExtend(data, 7);
+        }else if(funct3 == 0b100){
+            next.result = data & 0xFF;
+        }else{
+            throw std::runtime_error("Invalid load encoding in memory stage");
+        }
+        break;
+    } 
+    case 0b010:{ //LH / LHU
+        MemoryReply reply = memSys.read(next.result, 2, hart, AccessKind::Load);
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+        uint32_t data = reply.data;
+        uint8_t funct3 = (next.inst >> 12) & 0b111;
+        if(funct3 == 0b001){
+            next.result = signExtend(data, 15);
+        }else if(funct3 == 0b101){
+            next.result = data & 0xFFFF;
+        }else{
+            throw std::runtime_error("Invalid load encoding in memory stage");
+        }
+        break;
+    }
+    case 0b011: { // LW
+        MemoryReply reply = memSys.read(next.result, 4, hart, AccessKind::Load);
+        if (reply.status != MemoryStatus::Complete) {
+            throw std::runtime_error("Memory reply handling not implemented");
+        }
+        next.result = reply.data;
+        break;
+    }
+    default:
+        throw std::runtime_error("Invalid memop in memory stage");
+    }
+
+
+
+}
+
+void memoryStage::falling_edge(){
+    current = next;
+}
+
+const Instruction& memoryStage::getCurrentMemory() const{
+    return current;
+}
+

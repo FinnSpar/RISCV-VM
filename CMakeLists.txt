@@ -22,6 +22,8 @@ add_executable(ISAProject
     src/decode.cpp
     src/execute.cpp
     src/instruction_utils.cpp
+    src/memoryStage.cpp
+    src/memorySystem.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
@@ -69,3 +71,15 @@ target_compile_options(test_sign_extend PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
     $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
 )
+
+add_executable(test_memoryStage
+    tests/test_memoryStage.cpp
+    src/memoryStage.cpp
+    src/memorySystem.cpp
+    src/memory.cpp
+    src/hart.cpp
+    src/registers.cpp
+    src/sign_extend.cpp
+)
+
+target_include_directories(test_memoryStage PRIVATE include)
