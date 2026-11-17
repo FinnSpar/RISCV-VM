@@ -3,30 +3,26 @@
 #include <stdexcept>
 
 Cache::Cache(std::size_t capacityBytes, std::size_t blockSizeBytes,std::size_t ways, ReplacementPolicy replacementPolicy, WritePolicy writePolicy)
-    : blockSize(blockSizeBytes), ways(ways), setCount(0), replacementPolicy(replacementPolicy), writePolicy(writePolicy){
+            : blockSize(blockSizeBytes), ways(ways), setCount(0), replacementPolicy(replacementPolicy), writePolicy(writePolicy){
 
-    // Reject zero values before doing division or remainder operations.
+    // Reject zero values 
     if(capacityBytes == 0 || blockSize == 0 || ways == 0){
         throw std::invalid_argument("Cache capacity, block size, and ways all must be greater than zero, at least one is not");
     }
 
-    // A power of two has exactly one bit set.
+    // Must be a value of two
     if((blockSize & (blockSize - 1)) != 0){
         throw std::invalid_argument("Cache block size must be a power of two");
     }
 
-    // The cache must hold a whole number of blocks.
     if(capacityBytes % blockSize != 0){
         throw std::invalid_argument("Cache capacity must be divisible by block size");
     }
 
     std::size_t lineCount = capacityBytes / blockSize;
 
-    // Every set must contain the requested number of ways.
     if(ways > lineCount || lineCount % ways != 0){
-        throw std::invalid_argument(
-            "Cache line count must be divisible by ways"
-        );
+        throw std::invalid_argument("Cache line count must be divisible by ways");
     }
 
     setCount = lineCount / ways;
@@ -56,13 +52,13 @@ CacheLine* Cache::findLine(uint64_t physicalAddress){
         }
     }
 
-    // Uh oh if you end up here
+    // Uh oh if you end up here (Block is not present (Miss))
     return nullptr;
 }
 
 CacheLine& Cache::chooseVictim(std::size_t setIndex){
     
-    // Use an empty slot before replacing a valid block.
+    // Use an empty slot before replacing a valid block
     for(std::size_t way = 0; way < ways; way++){
         if(sets[setIndex][way].state == MESIState::Invalid){
             return sets[setIndex][way];
@@ -121,9 +117,7 @@ CacheEviction Cache::installBlock(uint64_t physicalAddress, const std::vector<ui
     CacheEviction eviction;
 
     if(victim.state != MESIState::Invalid){
-        // Reconstruct the OLD block's address using its tag and set.
-        eviction.address =
-            (victim.tag * setCount + setIndex) * blockSize;
+        eviction.address = (victim.tag * setCount + setIndex) * blockSize;
 
         // Copy the old bytes and bookkeeping before overwriting the slot
         eviction.line = victim;
@@ -138,7 +132,6 @@ CacheEviction Cache::installBlock(uint64_t physicalAddress, const std::vector<ui
     victim.insertedAt = accessCounter;
     victim.lastUsedAt = accessCounter;
 
-    // Installation alone is not a processor access.
     victim.useCount = 0;
 
     return eviction;
@@ -170,7 +163,7 @@ bool Cache::read(uint64_t physicalAddress, uint8_t size, uint32_t& value){
 
     value = 0;
 
-    // Assemble bytes in little-endian order.
+    // Assemble bytes in little-endian 
     for(uint8_t i = 0; i < size; i++){
         value |= static_cast<uint32_t>(line->data[offset + i]) << (8 * i);
     }

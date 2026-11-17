@@ -9,6 +9,7 @@
 #include <memory>
 #include <vector>
 #include <mutex>
+#include <string>
 enum class AccessKind {
     Fetch,
     Load,
@@ -61,16 +62,17 @@ class MemorySystem {
 
         CacheLine& fetchBlock(uint32_t hartID, uint32_t level, uint64_t address);
 
+        //makes cache from config file info.
+        //std::unique_ptr<Cache> makeCache(uint32_t capacity, uint32_t blockExponent, const std::string& type, const std::string& replacement, const std::string& write);
+
     public:
         // Keeps your existing RAM-only tests working.
         MemorySystem(Memory& m);
 
-        // Uses the settings loaded from the configuration file.
-        MemorySystem(Memory& m, const Config& config);
+        // Uses the settings loaded from the configuration file. Needs to have makeCache completed.
+        ///MemorySystem(Memory& m, const Config& config);
 
-        MemoryReply read(uint32_t address, uint8_t size,
-                         Hart& hart, AccessKind kind);
+        MemoryReply read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind);
 
-        MemoryReply write(uint32_t address, uint8_t size,
-                          uint32_t value, Hart& hart);
+        MemoryReply write(uint32_t address, uint8_t size, uint32_t value, Hart& hart);
 };

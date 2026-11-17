@@ -24,6 +24,7 @@ add_executable(ISAProject
     src/instruction_utils.cpp
     src/memoryStage.cpp
     src/memorySystem.cpp
+    src/cache.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
@@ -80,6 +81,7 @@ add_executable(test_memoryStage
     src/hart.cpp
     src/registers.cpp
     src/sign_extend.cpp
+    src/cache.cpp
 )
 
 target_include_directories(test_memoryStage PRIVATE include)
