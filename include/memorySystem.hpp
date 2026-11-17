@@ -10,6 +10,13 @@
 #include <vector>
 #include <mutex>
 #include <string>
+
+// This Enum class identifies what time of memory operation the CPU is requesting
+// For something like Sv32, translate() needs to know why the processor is accessing that memory
+// MemorySystem can apply the correct permissions and operation-specific behavior
+// 
+// AccessKind describes what kind of access is being requested, while memop describes 
+/// the specific memory operation decoded from an instruction.
 enum class AccessKind {
     Fetch,
     Load,
@@ -19,6 +26,9 @@ enum class AccessKind {
     StoreConditional
 };
 
+
+// Enum class that tells the pipeline what happened to a memory request.
+// AccessKind describes what the processor wants to do, MemoryStatus describes what happened when it tried.
 enum class MemoryStatus {
     Retry,
     Pending,
@@ -26,31 +36,59 @@ enum class MemoryStatus {
     Fault
 };
 
+// Packages all of the info needed to request a memory operation.
+// Currently, Read()  has just parameters, so this is left unused for now
 struct MemoryRequest {
-    AccessKind kind = AccessKind::Load;
+    AccessKind kind = AccessKind::Load; // What type is requested
 
-    uint32_t address = 0;
-    uint32_t value = 0;
-    uint8_t size = 0;
+    uint32_t address = 0;   // Memory being accessed
+    uint32_t value = 0;     // The data being written to, may not be used
+    uint8_t size = 0;       // Number of bytes being accessed   
 };
 
+// Struct that returns the result of a memory operation back to the memory stage.
+//
 struct MemoryReply{
-    MemoryStatus status;
-    uint32_t data = 0;
+    MemoryStatus status; //Tells the stage how the memory operation went. 
+    uint32_t data = 0; // This contains the data retrieved from the operation, when applicable. 
 };
 
+
+/**
+ * MemorySystem is the coordinator and the one in charge for memory accesses between the CPU, Cache tiers, and RAM.
+ * It manages each hart's private (l1 and l2) caches and also the shared l3 cache. 
+ * It is MemorySystem's job to handle cache hits and misses, block fills from memory, and stores/evictions. 
+ * 
+ * It also (will) provides virtual-to-physical address translation and access validation. 
+ * This allows the pipeline to read and write memory without needing to manage the underlying memory.
+ * 
+ * There is one memory system for the whole program. As harts are spun up, they have their own l1 and l2
+ * cache, corresponding to their index in the vector. 
+ */
 class MemorySystem {
     private:
-        Memory& ram;
+        Memory& ram; //access to the machine memory
 
         // Each hart owns its L1/L2. All harts share L3.
         std::vector<std::unique_ptr<Cache>> l1;
         std::vector<std::unique_ptr<Cache>> l2;
         std::unique_ptr<Cache> l3;
 
+        //This tracks how many cache levels the MemorySystem is configured to use.
+        // 0	No caches; access RAM directly
+        // 1	L1 enabled
+        // 2	L1 and L2 enabled
+        // 3	L1, L2, and L3 enabled
         uint32_t levels = 0;
+
+        // Protects shared memory-system state from concurrent
+        // accesses by multiple host threads.
+        ///
+        // Not implemented yet
         std::mutex memoryMutex;
 
+        // Translates a virtual address into a physical address using the hart's memory configuration. 
+        // Uses the access type to determine the required permissions for the requested operation.
         uint64_t translate(uint32_t address, Hart& hart, AccessKind kind);
 
         Cache* getCache(uint32_t hartID, uint32_t level);
