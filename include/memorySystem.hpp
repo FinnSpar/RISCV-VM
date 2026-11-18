@@ -91,13 +91,25 @@ class MemorySystem {
         // Uses the access type to determine the required permissions for the requested operation.
         uint64_t translate(uint32_t address, Hart& hart, AccessKind kind);
 
+        // Returns the cache associated with the specified hart and level.
+        // L1 and L2 are private to each hart, while L3 is shared.
+        // Returns nullptr when the requested cache level is disabled.
         Cache* getCache(uint32_t hartID, uint32_t level);
 
+        // This is used to check if the requested physical address fits within 
+        // the available RAM space. This prevents out of bound memory access
         void checkRange(uint64_t address, std::size_t size);
 
+        // This function reads the reqested bytes though the cache higherarchy, starting at the specified level.
+        // Also handles cache misses by accessing lower levels of cache or RAM if nessisary. 
         void readBytes(uint32_t hartID, uint32_t level,uint64_t address, uint8_t* data, std::size_t size);
-        void writeBytes(uint32_t hartID, uint32_t level, uint64_t address, const uint8_t* data, std::size_t size);
 
+        // Writes the requested bytes though the cache higherarchy, starting at the specified level. 
+        // Coordinates cache updates and propigation to lower memory levels according to the write policy.
+        void writeBytes(uint32_t hartID, uint32_t level, uint64_t address, const uint8_t* data, std::size_t size);
+        
+        //Ensures the block containing the given address is present in the specified cache. 
+        // It will also do fetching and installing if it is necessary.
         CacheLine& fetchBlock(uint32_t hartID, uint32_t level, uint64_t address);
 
         //makes cache from config file info.
@@ -110,7 +122,13 @@ class MemorySystem {
         // Uses the settings loaded from the configuration file. Needs to have makeCache completed.
         ///MemorySystem(Memory& m, const Config& config);
 
+        // Handles a read request by translating the address, validating
+        // the access, and retrieving the requested bytes through the
+        // cache hierarchy or RAM. Returns the data and operation status.
         MemoryReply read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind);
 
+        // Handles a write request by translating the address, validating
+        // the access, and writing the value through the cache hierarchy
+        // according to its write policies. Returns the operation status.
         MemoryReply write(uint32_t address, uint8_t size, uint32_t value, Hart& hart);
 };

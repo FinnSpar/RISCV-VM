@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <algorithm>
 
+
 MemorySystem::MemorySystem(Memory& memory) : ram(memory){
 }
 
@@ -14,7 +15,9 @@ MemorySystem::MemorySystem(Memory& memory, const Config& config): ram(memory), l
 }
 */
 
-
+// Handles a read request by translating the address, validating
+// the access, and retrieving the requested bytes through the
+// cache hierarchy or RAM. Returns the data and operation status.
 MemoryReply MemorySystem::read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
     uint64_t physicalAddress = translate(address, hart, kind);
 
