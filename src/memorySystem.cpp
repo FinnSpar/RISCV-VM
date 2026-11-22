@@ -19,13 +19,16 @@ MemorySystem::MemorySystem(Memory& memory, const Config& config): ram(memory), l
 // the access, and retrieving the requested bytes through the
 // cache hierarchy or RAM. Returns the data and operation status.
 MemoryReply MemorySystem::read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
+   
+    // Translating the address.
     uint64_t physicalAddress = translate(address, hart, kind);
 
-    // The current RAM interface accepts only 32-bit addresses.
+    // The current RAM interface accepts only 32-bit addresses, validating the address 
     if (physicalAddress > std::numeric_limits<uint32_t>::max()) {
         throw std::out_of_range("Physical address exceeds RAM interface range");
     }
 
+    //
     uint32_t data = ram.read(static_cast<uint32_t>(physicalAddress), size);
     return MemoryReply{MemoryStatus::Complete, data};
 }
@@ -80,9 +83,14 @@ void MemorySystem::checkRange(uint64_t address, std::size_t size){
     // If you made it this far, the address in the range
 }
 
+
 void MemorySystem::readBytes(uint32_t hartID, uint32_t level, uint64_t address, uint8_t* data, std::size_t size){
+    
+    // Checks to make sure the address does not go out of memory range. 
     checkRange(address, size);
 
+    // Gets the pointer to the cache that is requested.
+    // A getter  
     Cache* cache = getCache(hartID, level);
 
     if(cache == nullptr){

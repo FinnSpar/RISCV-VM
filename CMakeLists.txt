@@ -25,6 +25,7 @@ add_executable(ISAProject
     src/memoryStage.cpp
     src/memorySystem.cpp
     src/cache.cpp
+    src/writeback.cpp
 )
 
 target_include_directories(ISAProject PRIVATE
