@@ -47,7 +47,10 @@ class Hart{
         void incrementInstret();
         uint32_t getInstret();
 
+        uint32_t getHartID();
+
         void setParkStatus(bool i, ParkReason r);
+        bool isParked() const { return parked; }
         
 
     private:
@@ -68,6 +71,6 @@ class Hart{
         //used for satp reading and writing
         bool mmuEnabled; 
 
-        bool isParked;
-        ParkReason reason;
+        bool parked = false;
+        ParkReason reason = ParkReason::None;
 };

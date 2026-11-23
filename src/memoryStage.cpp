@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <cstdint>
 
+
+
 memoryStage::memoryStage(MemorySystem& m, Hart& h) : hart(h), memSys(m){
     current.inst = 0x00000013;
     next.inst = 0x00000013;

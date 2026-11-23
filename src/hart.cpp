@@ -114,8 +114,11 @@ uint32_t Hart::getInstret(){
     return instret;
 }
 
+uint32_t Hart::getHartID(){
+    return hartID;
+}
 
 void Hart::setParkStatus(bool i, ParkReason r){
-    isParked = i;
+    parked = i;
     reason = r;
 }
