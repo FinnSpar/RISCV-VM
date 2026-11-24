@@ -38,7 +38,7 @@ struct Config{
     //cL = Cache levels available. 
     uint64_t mem = 1048576;
     uint32_t harts = 4;
-    uint32_t hz = 100;
+    uint64_t hz = 100;
     uint32_t cL = 3;
 
     //Cache type for L1, L2, and L3 (if avaialbe)

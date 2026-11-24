@@ -181,7 +181,7 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
         }
         case InstType::U: {
             uint8_t opcode = (I.inst & 0b1111111);
-            uint8_t rd = (I.inst & 0b11111000000) >> 7;
+            uint8_t rd = (I.inst & 0b111110000000) >> 7;
 
             uint32_t imm = (I.inst & 0xFFFFF000);
             

@@ -5,6 +5,7 @@
 #include <string>
 #include <sstream>
 #include <cstdint>
+#include <limits>
 
 /**
  * The main parsing function
