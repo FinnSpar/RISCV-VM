@@ -27,6 +27,7 @@ add_executable(ISAProject
     src/cache.cpp
     src/writeback.cpp
     src/machine_controller.cpp
+    src/hart_pipeline.cpp
 )
 
 target_include_directories(ISAProject PRIVATE

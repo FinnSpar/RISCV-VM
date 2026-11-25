@@ -1,36 +1,70 @@
 #pragma once
 
-#include "hart.hpp"
 #include "writeback.hpp"
+#include "hart_pipeline.hpp"
+
+#include <fstream>
+#include <ostream>
+
 #include <cstdint>
 #include <optional>
 #include <vector>
 #include <functional>
 #include <map>
+#include <memory>
 
 struct writeBackStage;
 
+/**
+ * The machine controller is essentially the CPU of the machine
+ * It is in charge of the pipelines, and runs the clock. 
+ */
 struct machineController{
     private:
-        std::vector<Hart> harts;
+
+        // The master config object in which the machine refers to.
+        Config config;
+
+        // The main memory(RAM) for the machine. 
+        Memory memory;
+
+        // The memory seam
+        MemorySystem memSys;
+
+        // The output file, only used if it is specified in the config settings.
+        std::ofstream outFile;
+
+        // Points at std::cout or at outFile; this is what the stages write to
+        std::ostream* out;
+
+        // Mutex for use by the I/O
+        std::mutex ioMutex;
+
+        // The buffer for getchar
+        std::queue<uint8_t> inputQueue;
+
+        // A vector of all of the hartpipelines. 
+        std::vector<std::unique_ptr<HartPipeline>> pipelines;
 
         // An optional value if a Hart wants to exit.
         std::optional<uint32_t> exitCode;
 
-        // The results from the writeback stages for each of the harts.
-        std::vector<writeBackStage> writebacks;
     public:
-        machineController(uint32_t hartCount, bool MMUstate);
+        machineController(Config config);
         Hart& getHart(uint32_t id);
 
         // For use in the exit of a Hart
         void requestExit(uint32_t code);
         std::optional<uint32_t> getExitCode() const;
-         
+
+        // This is the controller's "boot" step. It copies the program into RAM and points every HART at its first instruction.
+        void loadProgram(const std::string& path);
+
         uint32_t startHart(uint32_t targetID, uint32_t entryPC, uint32_t argument);
         int32_t stopHart(uint32_t targetID);
 
-        std::optional<uint32_t> finishTick();
+        // This is now controlled in the writeback loop in each pipeline's falling edge. and its termination chekc now goes in run().
+        //std::optional<uint32_t> finishTick();
 
 
 };

@@ -1,6 +1,7 @@
 // Fetch stage declarations and the instruction data shared by pipeline stages.
 #include "hart.hpp"
 #include "memory.hpp"
+#include "memorySystem.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -14,7 +15,7 @@
 struct Instruction{
     public:
 
-    uint32_t inst = 0;  // Raw 32-bit instruction encoding.
+    uint32_t inst = 0x00000013;  // Raw 32-bit instruction encoding. Default as a NOP to prevet early hart parking
     uint32_t pc = 0;  // Address of this instruction, not the next fetch address.
     uint32_t left = 0;  // Left execution operand.
     uint32_t right = 0;  // Right execution operand, such as a register value or immediate.
@@ -46,7 +47,7 @@ struct BPEntry{
 
 // Prepares fetch output on the rising edge and publishes it on the falling
 // edge. Decode reads current while fetch prepares next for the following cycle.
-struct FetchStage{
+struct fetchStage{
     private:
         // Published output and pending output; predictions use the same timing.
         Instruction current;
@@ -73,11 +74,11 @@ struct FetchStage{
     public:
 
         // Set the table capacity and default branch history.
-        FetchStage(uint32_t bpSize, uint8_t bpdDefault);
+        fetchStage(uint32_t bpSize, uint8_t bpdDefault);
 
         
         // Fetch and prepare a prediction without publishing output or changing PC.
-        void rising_edge(Hart& h, Memory& m);
+        void rising_edge(Hart& h, MemorySystem& msys);
         // Publish the pending instruction/prediction and commit the pending PC.
         void falling_edge(Hart& h);
 

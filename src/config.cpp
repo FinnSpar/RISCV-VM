@@ -221,7 +221,7 @@ void Config::applySetting(std::string arg, std::string value){
         }else if(arg == "mem"){
 
             temp = suffix(value, arg, true); 
-            if (temp > std::numeric_limits<uint32_t>::max()) {
+            if (temp > std::numeric_limits<uint32_t>::max() || temp < 100) {
                 throw std::invalid_argument("\"" + value + "\" is not a valid value for " + arg);
             }
             mem = temp;
@@ -236,6 +236,9 @@ void Config::applySetting(std::string arg, std::string value){
 
         }else if(arg == "hz"){
             temp = suffix(value, arg, false); 
+            if(temp <= 0){
+                throw std::invalid_argument("hz can not be 0");
+            }
             hz = temp;
 
         }else if(arg == "cL"){

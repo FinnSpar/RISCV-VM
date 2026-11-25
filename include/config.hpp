@@ -34,7 +34,7 @@ struct Config{
 
     //mem = memory (RAM) size
     //harts = number of harts
-    //hs = Cycle frequency in Hertz
+    //hz = Cycle frequency in Hertz
     //cL = Cache levels available. 
     uint64_t mem = 1048576;
     uint32_t harts = 4;

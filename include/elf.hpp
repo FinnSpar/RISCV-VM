@@ -20,7 +20,7 @@ struct ELFHeader{
 
 };
 
-/** This is the struct for alll usefull Program Header values.
+/** This is the struct for all usefull Program Header values.
   * All of these will be updated for each header declared.
   */
 struct ProgramHeader{

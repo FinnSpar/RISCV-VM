@@ -1,15 +1,46 @@
 #include "machine_controller.hpp"
 #include "hart.hpp"
+#include "config.hpp"
+#include "elf.hpp"
 
-machineController::machineController(uint32_t hartCount, bool MMUstate){
-    harts.reserve(hartCount);
+#include <iostream>
+#include <fstream>
 
-    // Fills up the Harts vector with in place creation of new harts, one for each declared in the count.
-    for (uint32_t id = 0; id < hartCount; ++id) {
-        harts.emplace_back(id, MMUstate);
-    }
+machineController::machineController(Config c) : config(c), memory(config.mem), memSys(memory) {
     
+    // Correting the output stream, either cout or a file.
+    if(config.o == "-"){
+        out = &std::cout;
+    }else{
+        outFile.open(config.o);
+        if (!outFile.is_open()) {
+            throw std::runtime_error("Could not open output file");
+        }
+        out = &outFile;
+    }
 
+    // Creating the pipelines
+    // Note: use for(auto& p : pipelines)) to itterate over the pipelines to itterate by referece, becuse a unique ptr cannot be copied.
+    for(uint32_t i; i < config.harts - 1; i++){
+        pipelines.push_back(std::make_unique<HartPipeline>(i, config, memSys, *out, ioMutex, inputQueue, *this));
+    }
+
+}
+
+// This is the controller's "boot" step. It copies the program into RAM and points every HART at its first instruction.
+void machineController::loadProgram(const std::string& path){
+    
+    // Creating the Program Header Table.
+    ELFHeader head = parseELFHeader(path);
+    std::vector<ProgramHeader> programHeaderTable = parseProgramHeader(path, head);
+
+    //Writing the program onto machine memory.
+    loadELF(path, programHeaderTable, memory);
+
+    // Setting each hart's entry point to e_entry.
+    for(auto& p : pipelines){
+        setEntryPoint(p->hart, head);
+    }
 }
 
 void machineController::requestExit(uint32_t code) {
@@ -23,12 +54,12 @@ std::optional<uint32_t> machineController::getExitCode() const {
 }
 
 uint32_t machineController::startHart(uint32_t targetID, uint32_t entryPC, uint32_t argument){
-    if(targetID >= harts.size()){
+    if(targetID >= pipelines.size()){
         return 1;
     }
 
     // Checks to see if the hart is running, if it is, return an error
-    Hart& target = harts[targetID];
+    Hart& target = pipelines.at(targetID)->hart;
     if (!target.isParked()) {
         return 1;
     }
@@ -40,11 +71,11 @@ uint32_t machineController::startHart(uint32_t targetID, uint32_t entryPC, uint3
 }
 
 int32_t machineController::stopHart(uint32_t targetID) {
-    if (targetID >= harts.size()) {
+    if (targetID >= pipelines.size()) {
         return 1;
     }
 
-    Hart& target = harts[targetID];
+    Hart& target = pipelines.at(targetID)->hart;
     if (target.isParked()) {
         return 1;
     }
@@ -53,10 +84,12 @@ int32_t machineController::stopHart(uint32_t targetID) {
     return 0;
 }
 
+// In the vector of Hart Pipelines, get the requrested hart &.
 Hart& machineController::getHart(uint32_t id) {
-    return harts.at(id);
+    return pipelines.at(id)->hart;
 }
 
+/*
 std::optional<uint32_t> machineController::finishTick() {
     
     //For each writeback stage in writebacks, call the currrent one wb and call its falling edge.
@@ -79,3 +112,4 @@ std::optional<uint32_t> machineController::finishTick() {
     //All harts are parked in this case so end the VM with code 0
     return 0u;  
 }
+*/

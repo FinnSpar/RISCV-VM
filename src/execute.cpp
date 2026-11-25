@@ -30,7 +30,7 @@ std::optional<uint32_t> executeStage::rising_edge(const Instruction& I, const In
     // Only instructions that write a nonzero destination can supply a value.
     // Some producers, such as loads, do not have a usable result after execute.
     bool exMemWrites = writesRegister(current) && current.rd != 0;
-    bool memWbWrites =writesRegister(memWb) && current.rd != 0;
+    bool memWbWrites =writesRegister(memWb) && memWb.rd != 0;
     bool exMemReady = resultReadyAfterExecute(current);
 
     // Forward rs1 only when the instruction uses it. Preserve decoded operands

@@ -1,6 +1,6 @@
 // Fetch implementation: instruction reads, prediction, and pending redirects.
 #include "fetch.hpp"
-#include "memory.hpp"
+#include "memorySystem.hpp"
 #include "sign_extend.hpp"
 
 #include <cstdint>
@@ -8,10 +8,23 @@
 
 // Prepare the next instruction and predicted fetch address. The falling edge
 // publishes these together, keeping the prediction matched to its instruction.
-void FetchStage::rising_edge(Hart& h, Memory& m){
+void fetchStage::rising_edge(Hart& h, MemorySystem& memsys){
     uint32_t currentPC = h.getPC();
 
-    next.inst = m.read(currentPC, 4);
+    //This checks the hart, and if it is parked, this creates a NOP and clears the next prediction
+    if(h.isParked()){
+        redirectNext(currentPC);
+        return;
+    }
+
+    MemoryReply reply =  memsys.read(currentPC, 4, h, AccessKind::Fetch);
+    next.inst = reply.data;
+
+    //This is a temp fix, soon this will be a fetch fault. 
+    if(reply.status != MemoryStatus::Complete){
+        redirectNext(currentPC);
+        return;
+    }
 
     // Start with fall-through. Only conditional branches consult the table here;
     // JAL and JALR also keep this default prediction.
@@ -45,7 +58,7 @@ void FetchStage::rising_edge(Hart& h, Memory& m){
 
 
 // Publish the prepared instruction and prediction, then advance or redirect PC.
-void FetchStage::falling_edge(Hart& h){
+void fetchStage::falling_edge(Hart& h){
     current = next;
     currentPrediction = nextPrediction;
     h.setPC(nextPC);
@@ -53,13 +66,13 @@ void FetchStage::falling_edge(Hart& h){
 
 
 // Expose the published instruction, not the pending rising-edge work.
-const Instruction& FetchStage::getCurrent() const{
+const Instruction& fetchStage::getCurrent() const{
     return current;
 }
 
 // Assign an entry for a missing branch. The caller checks for an existing entry
 // first; new and replacement entries both start with the default history.
-void FetchStage::insert(uint32_t PC){
+void fetchStage::insert(uint32_t PC){
     if(BPTable.size() == 0){
         return;
     }
@@ -85,7 +98,7 @@ void FetchStage::insert(uint32_t PC){
 
 
 // Search by instruction address; unused slots cannot match, even at PC zero.
-BPEntry* FetchStage::lookup(uint32_t PC){
+BPEntry* fetchStage::lookup(uint32_t PC){
     for(std::size_t i = 0; i < BPTable.size(); i++){
         if(PC == BPTable[i].PC && BPTable[i].valid == true){
             return &BPTable[i];
@@ -96,7 +109,7 @@ BPEntry* FetchStage::lookup(uint32_t PC){
 
 // Record a resolved branch outcome. The caller must supply the actual result,
 // including when the prediction was correct; fetching alone does not update it.
-void FetchStage::recordBranchOutcome(uint32_t PC, bool taken){
+void fetchStage::recordBranchOutcome(uint32_t PC, bool taken){
     if(BPTable.size() == 0){
         return;
     }
@@ -115,7 +128,7 @@ void FetchStage::recordBranchOutcome(uint32_t PC, bool taken){
 
 // Return not-taken when disabled, the default for an unseen branch, or the
 // stored prediction. Looking up a prediction does not allocate an entry.
-bool FetchStage::getPrediction(uint32_t PC){
+bool fetchStage::getPrediction(uint32_t PC){
     if(BPTable.size() == 0){
         return false;
     }
@@ -130,7 +143,7 @@ bool FetchStage::getPrediction(uint32_t PC){
 }
 
 // Use bit 1 (the older of the two stored outcomes) as the prediction.
-bool FetchStage::predictTaken(uint8_t history){
+bool fetchStage::predictTaken(uint8_t history){
     if((history & 0b10) != 0){
         return true;
     }else{
@@ -140,7 +153,7 @@ bool FetchStage::predictTaken(uint8_t history){
 
 
 // Allocate initially invalid predictor entries and start replacement at slot 0.
-FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
+fetchStage::fetchStage(uint32_t bpSize, uint8_t bpdD){
     BPTable.resize(bpSize);
     bpdDefault = bpdD;
     replacementIndex = 0;
@@ -148,14 +161,14 @@ FetchStage::FetchStage(uint32_t bpSize, uint8_t bpdD){
 }
 
 // Expose the prediction belonging to the published instruction.
-const predictionMetadata& FetchStage::getCurrentPrediction() const {
+const predictionMetadata& fetchStage::getCurrentPrediction() const {
     return currentPrediction;
 }
 
 // Discard pending fetch work and stage a corrected PC for the falling edge.
 // Call after rising_edge so its work cannot overwrite this redirect. This only
 // clears fetch output; the caller must arrange any required decode squash too.
-void FetchStage::redirectNext(uint32_t target) {
+void fetchStage::redirectNext(uint32_t target) {
     next = Instruction{};
     next.inst = 0x00000013;  // NOP: addi x0, x0, 0 has no register effect.  
 
