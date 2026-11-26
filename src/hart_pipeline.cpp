@@ -8,7 +8,7 @@ HartPipeline::HartPipeline(uint32_t hartID, const Config& conf, MemorySystem& ms
 void HartPipeline::rising_edge(){
     fetch.rising_edge(hart, memSys);
     decode.rising_edge(hart, fetch.getCurrent(), mEnabled, aEnabled, fetch.getCurrentPrediction());
-    execute.rising_edge(decode.getCurrentDecode(), memory.getCurrentMemory(), decode.getCurrentPrediction());
+    redirect = execute.rising_edge(decode.getCurrentDecode(), memory.getCurrentMemory(), decode.getCurrentPrediction());
     memory.rising_edge(execute.getCurrentExecute());
     writeback.rising_edge(memory.getCurrentMemory());
 }

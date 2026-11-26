@@ -5,7 +5,7 @@
 
 #include <iostream>
 #include <fstream>
-
+#include <cstdint>
 machineController::machineController(Config c) : config(c), memory(config.mem), memSys(memory) {
     
     // Correting the output stream, either cout or a file.
@@ -21,7 +21,7 @@ machineController::machineController(Config c) : config(c), memory(config.mem), 
 
     // Creating the pipelines
     // Note: use for(auto& p : pipelines)) to itterate over the pipelines to itterate by referece, becuse a unique ptr cannot be copied.
-    for(uint32_t i; i < config.harts - 1; i++){
+    for(uint32_t i = 0; i < config.harts; i++){
         pipelines.push_back(std::make_unique<HartPipeline>(i, config, memSys, *out, ioMutex, inputQueue, *this));
     }
 
@@ -88,6 +88,64 @@ int32_t machineController::stopHart(uint32_t targetID) {
 Hart& machineController::getHart(uint32_t id) {
     return pipelines.at(id)->hart;
 }
+
+
+void machineController::tick(){
+    // Calling each pipeline's rising edge.
+    for(auto& p : pipelines){
+        p->rising_edge(); 
+    }
+    
+    // Decisions that need the whole picture.
+    // Phase 1: nothing!
+    // Phase 2: faults, mispredict redirects (using each pipeline's redirect), load-use stalls, the cycle counter
+    // Phase 3: syscalls in HART order, start_hart/stop_hart
+    controllStep();
+
+    // Calling each pipeline's falling edge.
+    for(auto& p : pipelines){
+        p->falling_edge(); 
+    }
+}
+
+void machineController::controllStep(){
+    // Phase 1: nothing!
+    // Phase 2: faults, mispredict redirects (using each pipeline's redirect), load-use stalls, the cycle counter
+    // Phase 3: syscalls in HART order, start_hart/stop_hart
+}
+
+std::optional<uint32_t> machineController::run(){
+    // Runs the program untill there is an exit code or if all harts are parked
+    uint32_t ticks = 0;
+    while(true){
+        tick();
+
+        if(exitCode.has_value()){
+            return exitCode;
+        }
+
+        // This sequence checks to see if harts are still running.  
+        // It requires for 5 loops of harts not running to stop working. 
+        bool allParked = true;
+    
+        for(auto& p : pipelines){
+            if (!p->hart.isParked()) {
+                allParked = false;
+            }    
+        }
+
+        if(allParked){
+            ticks += 1;
+            if(ticks >= 5){
+                return 0;
+            }
+        }else{
+            ticks = 0;
+        }
+
+    }
+}
+
 
 /*
 std::optional<uint32_t> machineController::finishTick() {

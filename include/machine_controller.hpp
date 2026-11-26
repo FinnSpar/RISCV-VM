@@ -49,6 +49,12 @@ struct machineController{
         // An optional value if a Hart wants to exit.
         std::optional<uint32_t> exitCode;
 
+        //The tick of the clock that calls all of the pipelines to call the rising/falling edge, depending on which is next.
+        void tick();
+
+        // This is a small step inbetween the rising and falling edge of the clock that does maintenance 
+        void controllStep();
+
     public:
         machineController(Config config);
         Hart& getHart(uint32_t id);
@@ -62,6 +68,9 @@ struct machineController{
 
         uint32_t startHart(uint32_t targetID, uint32_t entryPC, uint32_t argument);
         int32_t stopHart(uint32_t targetID);
+
+        // Run is the loop around tick() that, as the name says, runs the clock and therefore the machine.
+        std::optional<uint32_t> run();
 
         // This is now controlled in the writeback loop in each pipeline's falling edge. and its termination chekc now goes in run().
         //std::optional<uint32_t> finishTick();
