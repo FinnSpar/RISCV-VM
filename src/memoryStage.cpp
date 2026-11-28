@@ -15,6 +15,11 @@ memoryStage::memoryStage(MemorySystem& m, Hart& h) : hart(h), memSys(m){
 void memoryStage::rising_edge(const Instruction& I){ 
     next = I;
 
+    // If there is an instruction that is falted, we do not want that going into memory.
+    if(next.fault != ParkReason::None){
+        return;
+    }
+
     uint8_t opcode = (next.inst) & 0b1111111;
     bool isAtomic = false;
     if(opcode == 0x2F){
@@ -112,5 +117,10 @@ void memoryStage::falling_edge(){
 
 const Instruction& memoryStage::getCurrentMemory() const{
     return current;
+}
+
+// Once again, this only ever used by the controll step, to handle mispredictions. 
+const Instruction& memoryStage::getNextMemory() const{
+    return next;
 }
 

@@ -25,6 +25,9 @@ struct Instruction{
     uint8_t rd = 0;  // Destination register index.
     uint8_t memop = 0;  // Decoded memory operation control.
     uint8_t aluop = 0;  // Decoded ALU operation control.
+
+    //The instruction carries with it whether it is parked or not and why.
+    ParkReason fault = ParkReason::None;
 };
 
 // Travels alongside its instruction so execute can compare the prediction
@@ -60,6 +63,8 @@ struct fetchStage{
         uint8_t bpdDefault;  // Initial history used for branches without an entry.
         uint32_t replacementIndex;  // Next slot to replace when the table is full.
         
+        // For use in rising edge if there is a stall.
+        bool fetchedThisTick;
         
         // A zero-length table disables prediction and outcome recording.
         std::vector<BPEntry> BPTable;
@@ -91,6 +96,9 @@ struct fetchStage{
         // Replace pending fetch work with a NOP and prepare a corrected PC.
         // Call after rising-edge work and before falling_edge commits it.
         void redirectNext(uint32_t target);
+
+        // For use in stalling the pipeline.
+        void stall(uint32_t pc);
         
         // Read the published instruction and its matching prediction.
         const Instruction& getCurrent() const;

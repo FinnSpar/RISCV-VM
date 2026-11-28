@@ -309,3 +309,10 @@ void executeStage::falling_edge(){
 const Instruction& executeStage::getCurrentExecute() const{
     return current;
 }
+
+// There was a mispredction. This creates a NOP.
+// This is done here to prevent pre-mature Hart parking.
+void executeStage::squashNext(){
+    next = Instruction{};
+    nextPrediction = predictionMetadata{};
+}

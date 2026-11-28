@@ -5,7 +5,7 @@ bp    32      # Branch predictor table has 32 slots
 bpD   3       # Default prediction is "Strongly Taken"
 tlb   32      # TLB has 32 slots
 mmu   on      # Turn MMU on
-mem   512G    # 524,288 bytes
+mem   512K    # 524,288 bytes
 hz    10M     # 10,000,000 Hz
 c1    dm      # L1 cache is direct-mapped
 cS1   4K      # L1 cache is 4KB

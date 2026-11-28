@@ -43,10 +43,22 @@ struct decodeStage{
 
     public:
 
-        void rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction);
+        /// @brief 
+        /// @param h 
+        /// @param I 
+        /// @param mEnabled 
+        /// @param aEnabled 
+        /// @param prediction 
+        /// @param memWb for use in decode bypass
+        void rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction, const Instruction& memWb);
         void falling_edge();
 
         
         const predictionMetadata& getCurrentPrediction() const;
         const Instruction& getCurrentDecode() const;
+
+        //Used if the machine has a misprediction, and this creates nops in the decode and execute stages. 
+        void squashNext();
+
+        uint32_t decodeBypass(Hart& hart, uint32_t registerNumber, const Instruction& memWb);
 };

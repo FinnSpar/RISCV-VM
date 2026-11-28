@@ -103,7 +103,7 @@ bool resultReadyAfterExecute(const Instruction& I) {
 }
 
 bool hasLoadUseHazard(const Instruction& executing, const Instruction& decoding) {
-    bool isLoad = executing.memop >= 0b001 && executing.memop <= 0b011;
+    bool isLoad = (executing.memop >= 0b001 && executing.memop <= 0b011) || (executing.inst & 0x7f) == 0x2f;
 
     if (!isLoad || !writesRegister(executing) || executing.rd == 0) {
         return false;

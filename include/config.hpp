@@ -15,7 +15,7 @@ struct Config{
 
 
     //Function to take in command line args, return the actual 
-    Config parseConfig(uint32_t argc, char* argv[]);
+    static Config parseConfig(uint32_t argc, char* argv[]);
     void parseConfigFile(std::string filename);
     void applySetting(std::string arg, std::string value);
 

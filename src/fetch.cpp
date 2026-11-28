@@ -10,12 +10,17 @@
 // publishes these together, keeping the prediction matched to its instruction.
 void fetchStage::rising_edge(Hart& h, MemorySystem& memsys){
     uint32_t currentPC = h.getPC();
+    fetchedThisTick = false;
 
     //This checks the hart, and if it is parked, this creates a NOP and clears the next prediction
     if(h.isParked()){
         redirectNext(currentPC);
         return;
     }
+
+
+
+    next = Instruction{};
 
     MemoryReply reply =  memsys.read(currentPC, 4, h, AccessKind::Fetch);
     next.inst = reply.data;
@@ -51,9 +56,7 @@ void fetchStage::rising_edge(Hart& h, MemorySystem& memsys){
         }
     }
 
-    // Currently counted at fetch, even if this instruction is later squashed.
-    // This is a fetch-time count, not a count of completed instructions.
-    h.incrementInstret();
+    fetchedThisTick = true;
 }
 
 
@@ -62,6 +65,10 @@ void fetchStage::falling_edge(Hart& h){
     current = next;
     currentPrediction = nextPrediction;
     h.setPC(nextPC);
+
+    if(fetchedThisTick == true){
+        h.incrementInstret();
+    }
 }
 
 
@@ -174,4 +181,12 @@ void fetchStage::redirectNext(uint32_t target) {
 
     nextPrediction = predictionMetadata{};
     nextPC = target;
+}
+
+void fetchStage::stall(uint32_t pc){
+    next = current;
+    nextPrediction = currentPrediction;
+    nextPC = pc;
+    fetchedThisTick = false;
+
 }

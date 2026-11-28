@@ -1,4 +1,5 @@
 #include "machine_controller.hpp"
+#include "instruction_utils.hpp"
 #include "hart.hpp"
 #include "config.hpp"
 #include "elf.hpp"
@@ -112,6 +113,33 @@ void machineController::controllStep(){
     // Phase 1: nothing!
     // Phase 2: faults, mispredict redirects (using each pipeline's redirect), load-use stalls, the cycle counter
     // Phase 3: syscalls in HART order, start_hart/stop_hart
+
+    for(auto& p : pipelines){
+        bool stalled = false;
+        
+        const Instruction& done = p->memory.getNextMemory();
+        if(done.fault != ParkReason::None){
+            p->hart.setParkStatus(true, done.fault);    // park with the instruction's reason
+            p->fetch.redirectNext(done.pc);             // squash fetch, freeze the PC at the faulting instruction
+            p->decode.squashNext();                     // squash the second youngest
+            p->execute.squashNext();                    // squash the youngest instruciton
+            
+        }else if(p->redirect.has_value()){ // Redirect
+            p->fetch.redirectNext(*p->redirect);
+            p->decode.squashNext();
+            
+        }else if(hasLoadUseHazard(p->decode.getCurrentDecode(), p->fetch.getCurrent())){ // Stall
+            stalled = true;
+            p->fetch.stall(p->hart.getPC());
+            p->decode.squashNext();
+        }
+
+        // Increment the cycle CSR
+        if(!p->hart.isParked() && !stalled){
+            p->hart.incrementCycle();
+        }
+    }    
+    
 }
 
 std::optional<uint32_t> machineController::run(){

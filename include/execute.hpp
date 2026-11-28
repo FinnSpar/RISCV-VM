@@ -17,4 +17,6 @@ struct executeStage{
         void falling_edge();
 
         const Instruction& getCurrentExecute() const;
+
+        void squashNext();
 };

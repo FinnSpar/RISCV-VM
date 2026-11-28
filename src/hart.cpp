@@ -114,6 +114,10 @@ uint32_t Hart::getInstret(){
     return instret;
 }
 
+void Hart::incrementCycle(){
+    cycle++;
+}
+
 uint32_t Hart::getHartID(){
     return hartID;
 }

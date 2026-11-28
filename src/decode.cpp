@@ -1,18 +1,19 @@
 #include "decode.hpp"
 #include "sign_extend.hpp"
-
+#include "instruction_utils.hpp"
 #include <optional>
 #include <stdint.h>
 
 
 
 
-void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction){
+void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool aEnabled, const predictionMetadata& prediction, const Instruction& memWb){
     Instruction clean;
     next = clean;
     InstType type = getInstType(I);
     next.pc = I.pc;
     next.inst = I.inst;
+    next.fault = I.fault;
 
     nextPrediction = prediction;
 
@@ -25,8 +26,9 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
             uint8_t rs2 = (I.inst & 0b1'1111'0000'0000'0000'0000'0000) >> 20;
             uint8_t funct7 = (I.inst & 0b1111111'00000'00000'000'00000'0000000) >> 25;
             
-            next.left = h.readRegister(rs1);
-            next.right = h.readRegister(rs2);
+            // New helper functions to make sure that writeback is not about to edit the read instruction. 
+            next.left = decodeBypass(h, rs1, memWb);
+            next.right = decodeBypass(h, rs2, memWb);
             auto alu = getRAluType(funct3, funct7, mEnabled);
             if(alu.has_value()){
                 next.aluop = static_cast<uint8_t>(alu.value());
@@ -46,7 +48,7 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
 
             uint32_t i = (I.inst & 0b1111'1111'1111'0000'0000'0000'0000'0000) >> 20;
             uint32_t imm = signExtend(i, 11);
-            next.left = h.readRegister(rs1);
+            next.left = decodeBypass(h, rs1, memWb);
             next.right = imm;
             uint8_t upper = i >> 5;
 
@@ -156,10 +158,9 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
 
             uint32_t imm32 = signExtend(imm, 11);
 
-            next.left = h.readRegister(rs1);
+            next.left = decodeBypass(h, rs1, memWb);
             next.right = imm32;
-            next.disp_strval = h.readRegister(rs2);
-
+            next.disp_strval = decodeBypass(h, rs2, memWb);
             next.rd = 0;
             next.aluop = static_cast<uint8_t>(AluOp::Add);
 
@@ -228,8 +229,8 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
 
             uint32_t imm32 = signExtend(imm, 12);
 
-            next.left = h.readRegister(rs1);
-            next.right = h.readRegister(rs2);
+            next.left = decodeBypass(h, rs1, memWb);
+            next.right = decodeBypass(h, rs2, memWb);
             next.disp_strval = imm32;
             next.rd = 0;
             next.memop = 0;
@@ -300,8 +301,8 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
                 break;
             }
             next.rd = rd;
-            next.left = h.readRegister(rs1);
-            next.disp_strval = h.readRegister(rs2);
+            next.left = decodeBypass(h, rs1, memWb);
+            next.disp_strval = decodeBypass(h, rs2, memWb);
 
             switch(funct5){
                 case 0b00010:
@@ -332,9 +333,9 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
 
     
     if(type == InstType::Illegal){
-        h.setParkStatus(true, ParkReason::IllegalInstruction);
         next = clean;
         next.inst = 0x00000013;
+        next.fault = IllegalInstruction;
         next.pc = I.pc;
     }
 
@@ -482,4 +483,25 @@ const Instruction& decodeStage::getCurrentDecode() const{
 
 const predictionMetadata& decodeStage::getCurrentPrediction() const {
     return currentPrediction;
+}
+
+//Creating a bubble in the next instruction. This is due to a misprediction. 
+void decodeStage::squashNext(){
+    Instruction temp;
+    temp.inst = 0x00000013;
+    next = temp;
+}
+
+// Reads register index the way the program expects it to read, accounting for one write that's still in flight
+// closes the gap where a producer three instructions ahead writes the register file on the same tick decode reads it. 
+// Execute's two forwarding paths can't cover this, because by the time the consumer reaches execute, the producer has left the pipeline.
+uint32_t decodeStage::decodeBypass(Hart& hart, uint32_t registerNumber, const Instruction& memWb){
+    // writesRegister(memWb): stores and branches have an rd field that isn't a real destination. 
+    // rd != 0: x0 is always zero. An instruction "writing" x0 (like a NOP) must never supply a value.
+    // rd == index: it only matters if the in-flight write is to the register being read.
+    if(writesRegister(memWb) && memWb.rd != 0 && memWb.rd == registerNumber){
+        return memWb.result;
+    }else{
+        return hart.readRegister(registerNumber);
+    }
 }

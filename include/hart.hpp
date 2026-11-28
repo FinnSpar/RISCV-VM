@@ -51,6 +51,9 @@ class Hart{
 
         void setParkStatus(bool i, ParkReason r);
         bool isParked() const { return parked; }
+
+        void incrementCycle();
+        
         
 
     private:

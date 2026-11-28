@@ -5,7 +5,7 @@
 
 int main(int argc, char* argv[]) {
     try {
-        Config configuration = configuration.parseConfig(argc, argv);
+        Config configuration = Config::parseConfig(argc, argv);
 
         machineController machine(configuration);
         machine.loadProgram(configuration.i);

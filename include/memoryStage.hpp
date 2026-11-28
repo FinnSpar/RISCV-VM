@@ -20,5 +20,7 @@ struct memoryStage {
 
         const Instruction& getCurrentMemory() const;
 
+        // This feels illigal, but it only ever used by the controll step (not a rising or falling edge).
+        const Instruction& getNextMemory() const;
 
 };
