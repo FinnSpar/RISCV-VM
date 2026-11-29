@@ -51,8 +51,13 @@ class Hart{
 
         void setParkStatus(bool i, ParkReason r);
         bool isParked() const { return parked; }
+        ParkReason getParkReason() const {return reason;}
 
         void incrementCycle();
+
+        // Used to see if CSRs exitst and are usable.
+        static bool validCSR(uint16_t address);
+        static bool readOnlyCSR(uint16_t address);
         
         
 

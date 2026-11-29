@@ -7,6 +7,8 @@
 #include <iostream>
 #include <fstream>
 #include <cstdint>
+#include <thread>
+#include <mutex>
 machineController::machineController(Config c) : config(c), memory(config.mem), memSys(memory) {
     
     // Correting the output stream, either cout or a file.
@@ -25,6 +27,20 @@ machineController::machineController(Config c) : config(c), memory(config.mem), 
     for(uint32_t i = 0; i < config.harts; i++){
         pipelines.push_back(std::make_unique<HartPipeline>(i, config, memSys, *out, ioMutex, inputQueue, *this));
     }
+
+    // A detached thread loop that adds onto the inputQueue 
+    std::thread worker([this](){
+        char ch;
+        while(std::cin.get(ch)){
+            if(ch == EOF){
+                break;
+            }
+            uint8_t uc = static_cast<uint8_t>(ch);
+            std::lock_guard<std::mutex> lock(ioMutex);
+            inputQueue.push(uc);
+        }
+    });
+    worker.detach();
 
 }
 
@@ -54,35 +70,27 @@ std::optional<uint32_t> machineController::getExitCode() const {
     return exitCode;
 }
 
-uint32_t machineController::startHart(uint32_t targetID, uint32_t entryPC, uint32_t argument){
+uint32_t machineController::startHart(uint32_t targetID, uint32_t satp, uint32_t entryPC, uint32_t argument){
     if(targetID >= pipelines.size()){
-        return 1;
+        return 0; // This would be invalid
     }
 
     // Checks to see if the hart is running, if it is, return an error
-    Hart& target = pipelines.at(targetID)->hart;
-    if (!target.isParked()) {
-        return 1;
+    auto& target = *pipelines.at(targetID);
+    if (!target.hart.isParked()) {
+        return 0; // Already Running
     }
 
-    target.setPC(entryPC);
-    target.writeRegister(10, argument);
-    target.setParkStatus(false, ParkReason::None);
-    return 0;
+    target.hart.writeCSR(0x180, satp); // satp, which is ignored if the mmu is off
+    target.hart.writeRegister(13, argument); // the target's a3 register.
+    target.fetch.redirectNext(entryPC); //set the pc though the fetch.
+    target.hart.setParkStatus(false, ParkReason::None); //resetting it and waking it. 
+
+    return 1;
 }
 
-int32_t machineController::stopHart(uint32_t targetID) {
-    if (targetID >= pipelines.size()) {
-        return 1;
-    }
-
-    Hart& target = pipelines.at(targetID)->hart;
-    if (target.isParked()) {
-        return 1;
-    }
-
-    target.setParkStatus(true, ParkReason::StopHart);
-    return 0;
+void  machineController::stopHart(uint32_t targetID) { // No need to do valid checks, as we know this is a valid hart as it is already running. 
+    pipelines.at(targetID)->hart.setParkStatus(true, ParkReason::StopHart);
 }
 
 // In the vector of Hart Pipelines, get the requrested hart &.
@@ -90,6 +98,18 @@ Hart& machineController::getHart(uint32_t id) {
     return pipelines.at(id)->hart;
 }
 
+// Allows the controller or another hart to check how anohter hart is doing, if it is running or not.
+int32_t machineController::hartStatus(uint32_t targetID){
+    if (targetID >= pipelines.size()){
+        return -1; // hart does not exist
+    }
+    if(!pipelines.at(targetID)->hart.isParked()){
+        return 0; // hart is still running
+    }else{
+        return static_cast<int32_t>(pipelines.at(targetID)->hart.getParkReason());
+    }
+
+}
 
 void machineController::tick(){
     // Calling each pipeline's rising edge.
@@ -118,7 +138,7 @@ void machineController::controllStep(){
         bool stalled = false;
         
         const Instruction& done = p->memory.getNextMemory();
-        if(done.fault != ParkReason::None){
+        if(done.fault != ParkReason::None){ // Fault
             p->hart.setParkStatus(true, done.fault);    // park with the instruction's reason
             p->fetch.redirectNext(done.pc);             // squash fetch, freeze the PC at the faulting instruction
             p->decode.squashNext();                     // squash the second youngest
@@ -127,8 +147,17 @@ void machineController::controllStep(){
         }else if(p->redirect.has_value()){ // Redirect
             p->fetch.redirectNext(*p->redirect);
             p->decode.squashNext();
-            
-        }else if(hasLoadUseHazard(p->decode.getCurrentDecode(), p->fetch.getCurrent())){ // Stall
+        }else if(isSysInst(p->memory.getCurrentMemory())){ //If current memory instruciton is a SysCall, in Writeback. Refetch
+            if(p->memory.getCurrentMemory().inst == 0x00000073){ // If inst is an ecall
+                p->writeback.handleEcall();
+            }
+            p->fetch.redirectNext(p->memory.getCurrentMemory().pc + 4); 
+            p->decode.squashNext();
+        }else if(isSysInst(p->decode.getCurrentDecode()) || isSysInst(p->execute.getCurrentExecute())){ //If current decode instruction is a syscall, in execute. serialization stall
+            stalled = true;
+            p->fetch.stall(p->hart.getPC());
+            p->decode.squashNext();
+        }else if(hasLoadUseHazard(p->decode.getCurrentDecode(), p->fetch.getCurrent())){ // load - use stall
             stalled = true;
             p->fetch.stall(p->hart.getPC());
             p->decode.squashNext();

@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(ISAProject LANGUAGES CXX)
+find_package(Threads REQUIRED)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +30,7 @@ add_executable(ISAProject
     src/machine_controller.cpp
     src/hart_pipeline.cpp
 )
+target_link_libraries(ISAProject PRIVATE Threads::Threads)
 
 target_include_directories(ISAProject PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include

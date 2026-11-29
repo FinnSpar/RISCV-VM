@@ -6,7 +6,9 @@ uint8_t getRs2(const Instruction& I);
 
 bool usesRs1(const Instruction& I);
 bool usesRs2(const Instruction& I);
+
 bool writesRegister(const Instruction& I);
+bool isSysInst(const Instruction& I);
 
 bool resultReadyAfterExecute(const Instruction& I);
 

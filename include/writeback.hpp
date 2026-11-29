@@ -27,11 +27,17 @@ struct writeBackStage{
 
         //MemorySystem& memSys;
 
-        void handleEcall();
+
+        // Is a CSR Write pending, the CSR's address, the value to write
+        bool pendingCSR = false;
+        uint16_t addressCSR;
+        uint32_t valueCSR;
 
     public:
         writeBackStage(Hart& h, std::ostream& o, std::mutex& m, std::queue<uint8_t>& q, machineController& mc);
         void rising_edge(const Instruction& I);
         void falling_edge();
+        
+        void handleEcall();
 
 };

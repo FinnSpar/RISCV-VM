@@ -134,11 +134,30 @@ void decodeStage::rising_edge(Hart& h, const Instruction& I, bool mEnabled, bool
                     }
                     break;
 
-                case 0b1110011:
-                    if((funct3 == 0b000) && (rs1 == 0) && (next.rd ==0) && (i == 0)){
-                        next.memop = 0;
-                    }else{
+                case 0b1110011: // The SYSTEM Case
+                    if(funct3 == 0){
+                        if((funct3 == 0b000) && (rs1 == 0) && (next.rd ==0) && (i == 0)){ // Accepts ecall
+                            next.memop = 0;
+                        }else if (I.inst == 0x10500073){ //WFI
+                            next.inst = 0x00000013; 
+                            next.rd = 0;
+                        }else if((I.inst >> 25) == 0b001001 && next.rd == 0){ // sfence.vma
+                            next.memop = 0;
+                        }else {
+                            type = InstType::Illegal;
+                        }
+                    }else if(funct3 == 0b100){ // Reserved
                         type = InstType::Illegal;
+
+                    }else{ // A CSR instruction
+                        bool writes = (funct3 == 0b001 || funct3 == 0b101) || (rs1 != 0); //This checks, "will this instruction change the CSR"
+                        if(!Hart::validCSR(i)){
+                            type = InstType::Illegal;
+                        }else if(writes && Hart::readOnlyCSR(i)){
+                            type = InstType::Illegal;
+                        }else{
+                            next.memop = 0;
+                        }
                     }
                     break;
 

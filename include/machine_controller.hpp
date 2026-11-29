@@ -66,8 +66,9 @@ struct machineController{
         // This is the controller's "boot" step. It copies the program into RAM and points every HART at its first instruction.
         void loadProgram(const std::string& path);
 
-        uint32_t startHart(uint32_t targetID, uint32_t entryPC, uint32_t argument);
-        int32_t stopHart(uint32_t targetID);
+        uint32_t startHart(uint32_t targetID, uint32_t satp, uint32_t entryPC, uint32_t argument);
+        void stopHart(uint32_t targetID);
+        int32_t hartStatus(uint32_t targetID);
 
         // Run is the loop around tick() that, as the name says, runs the clock and therefore the machine.
         std::optional<uint32_t> run();

@@ -85,6 +85,16 @@ bool writesRegister(const Instruction& I) {
     }
 }
 
+//This helper checks to see of the instruction is a system instruciton, if it is, it needs to hold the pipeline.
+bool isSysInst(const Instruction& I){
+    // Checks to see if it is a system call, if not, then return false.
+    if((I.inst & 0x7F) == 0x73){
+        return true;
+    }else{
+        return false;
+    }
+}
+
 bool resultReadyAfterExecute(const Instruction& I) {
     uint8_t opcode = I.inst & 0x7F;
 

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <limits>
 #include <stdexcept>
+#include <chrono>
 
 
 //Hart constructor that sets all to 0 except the id and the mmu bool.
@@ -31,11 +32,15 @@ uint32_t Hart::readCSR(uint16_t address) const{
                 return 0;
             }
         //time
-        case 0xC01:
-            return static_cast<uint32_t>(time);        
+        case 0xC01:{
+            uint64_t now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+            return static_cast<uint32_t>(now);        
+        }
         //timeh
-        case 0xC81:
-            return static_cast<uint32_t>(time >> 32);
+        case 0xC81:{
+            uint64_t now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+            return static_cast<uint32_t>(now >> 32);
+        }
         //cycle
         case 0xC00:
             return static_cast<uint32_t>(cycle);
@@ -125,4 +130,53 @@ uint32_t Hart::getHartID(){
 void Hart::setParkStatus(bool i, ParkReason r){
     parked = i;
     reason = r;
+}
+
+bool Hart::validCSR(uint16_t a){
+     switch(a) {
+        //mhartid
+        case 0xF14:
+        //satp
+        case 0x180:
+        //time
+        case 0xC01:
+        //timeh
+        case 0xC81:
+        //cycle
+        case 0xC00:
+        //cycleh
+        case 0xC80:
+        //instret
+        case 0xC02:
+        //instreth
+        case 0xC82:
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool Hart::readOnlyCSR(uint16_t a){
+     switch(a) {
+        //mhartid
+        case 0xF14:
+        
+        //time
+        case 0xC01:
+        //timeh
+        case 0xC81:
+        //cycle
+        case 0xC00:
+        //cycleh
+        case 0xC80:
+        //instret
+        case 0xC02:
+        //instreth
+        case 0xC82:
+            return true;
+        //satp
+        case 0x180:
+        default:
+            return false;
+    }
 }
