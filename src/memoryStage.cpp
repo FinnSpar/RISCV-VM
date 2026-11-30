@@ -32,8 +32,10 @@ void memoryStage::rising_edge(const Instruction& I){
     }
 
     if(isAtomic){
-        //Impplent this soon!!!
-        throw std::runtime_error("Atomic operations do not work yet");
+        uint32_t funct5 = (next.inst >> 27) & 0x1F;
+        MemoryReply reply = memSys.atomic(next.result, funct5, next.disp_strval, hart);
+        next.result = reply.data;
+        return; //We dont want to do the switch that follows this if there was an atomic opperation.
     }
 
     

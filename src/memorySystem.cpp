@@ -18,7 +18,7 @@ MemorySystem::MemorySystem(Memory& memory, const Config& config): ram(memory), l
 // Handles a read request by translating the address, validating
 // the access, and retrieving the requested bytes through the
 // cache hierarchy or RAM. Returns the data and operation status.
-MemoryReply MemorySystem::read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
+MemoryReply MemorySystem::lockedRead(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
    
     // Translating the address.
     uint64_t physicalAddress = translate(address, hart, kind);
@@ -33,7 +33,7 @@ MemoryReply MemorySystem::read(uint32_t address, uint8_t size, Hart& hart, Acces
     return MemoryReply{MemoryStatus::Complete, data};
 }
 
-MemoryReply MemorySystem::write(uint32_t address, uint8_t size, uint32_t value, Hart& hart){
+MemoryReply MemorySystem::lockedWrite(uint32_t address, uint8_t size, uint32_t value, Hart& hart){
     uint64_t physicalAddress = translate(address, hart, AccessKind::Store);
 
     if (physicalAddress > std::numeric_limits<uint32_t>::max()) {
@@ -42,8 +42,25 @@ MemoryReply MemorySystem::write(uint32_t address, uint8_t size, uint32_t value, 
 
     ram.write(static_cast<uint32_t>(physicalAddress), size, value);
 
+    uint32_t word = physicalAddress & ~0x3u; // Just written
+    uint32_t writer = hart.getHartID(); //what hart just wrote it.
+
+    std::erase_if(reserves, [&](const auto& e){
+        return (e.first != writer) && (e.second == word);
+    });
+
     // Stores return completion status; the data field is unused.
     return MemoryReply{MemoryStatus::Complete, 0};
+}
+
+MemoryReply MemorySystem::read(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
+    std::lock_guard<std::mutex> lock(memoryMutex);
+    return lockedRead(address, size, hart, kind);
+}
+
+MemoryReply MemorySystem::write(uint32_t address, uint8_t size, uint32_t value, Hart& hart){
+    std::lock_guard<std::mutex> lock(memoryMutex);
+    return lockedWrite(address, size, value, hart);
 }
 
 uint64_t MemorySystem::translate(uint32_t address, Hart& hart, AccessKind kind){
@@ -187,6 +204,73 @@ CacheLine& MemorySystem::fetchBlock(uint32_t hartID, uint32_t level, uint64_t ad
         throw std::logic_error("There was no cache to be fetched.");
     }
 
+}
+
+MemoryReply MemorySystem::atomic(uint32_t address, uint8_t funct5, uint32_t value, Hart& hart){
+    // Locking the mutex and finding the physical address
+    // Atomic bc it locks at the top and keeps it locked.
+    std::lock_guard<std::mutex> lock(memoryMutex);
+    uint32_t hartID = hart.getHartID();
+    uint32_t word = translate(address, hart, AccessKind::Atomic) & ~3u;
+    MemoryReply reply;
+
+    if(funct5 == 0b00010){ // LR.W
+        reply = lockedRead(address, 4, hart, AccessKind::Atomic);
+        reserves[hartID] = word;
+        return reply;
+
+    }else if(funct5 == 0b00011){ // SC.W
+        auto temp = reserves.find(hartID);
+        if(temp != reserves.end() && (temp->second == word)){ //It has to both be in the reserves, and it has to equal word
+            reply = lockedWrite(address, 4, value, hart);
+            reserves.erase(hartID);
+            return {MemoryStatus::Complete, 0}; //a manual memory reply 
+        }else{
+            reserves.erase(hartID);
+            return {MemoryStatus::Complete, 1}; //Same idea, but it failed ad the value was present. 
+        }
+    }   
+
+    //The rest of the atomic functions are simmilar and opperate on the same data,,
+    //So we can do a switch statement.
+
+    uint32_t oldVal = lockedRead(address, 4, hart, AccessKind::Atomic).data;
+    uint32_t newVal = oldVal; //Just in case none of the cases hit.
+    switch (funct5){
+    case 0b00001: //amoswap
+        newVal = value;
+        break;
+    case 0b00000: //amoadd
+        newVal = oldVal + value;
+        break;
+    case 0b00100: //amoxor
+        newVal = oldVal ^ value;
+        break;
+    case 0b01100: //amoand
+        newVal = oldVal & value;
+        break;
+    case 0b01000: //amoor
+        newVal = oldVal | value;
+        break;
+    case 0b10000: //amomin signed
+        newVal = static_cast<int32_t>(std::min(static_cast<int32_t>(oldVal), static_cast<int32_t>(value)));
+        break;
+    case 0b10100: //amomax signed
+        newVal = static_cast<int32_t>(std::max(static_cast<int32_t>(oldVal), static_cast<int32_t>(value)));
+        break;
+    case 0b11000: //amominu unsigned
+        newVal = static_cast<uint32_t>(std::min(static_cast<uint32_t>(oldVal), static_cast<uint32_t>(value)));
+        break;
+    case 0b11100: //amomaxu unsigned
+        newVal = static_cast<uint32_t>(std::max(static_cast<uint32_t>(oldVal), static_cast<uint32_t>(value)));
+        break;
+    default:
+        break;
+    }
+    //Preforming the memory opperation.
+    lockedWrite(address, 4, newVal, hart);
+    // Rd will get the old value here
+    return {MemoryStatus::Complete, oldVal};
 }
 
 /*

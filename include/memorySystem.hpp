@@ -10,6 +10,7 @@
 #include <vector>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 
 // This Enum class identifies what time of memory operation the CPU is requesting
 // For something like Sv32, translate() needs to know why the processor is accessing that memory
@@ -83,9 +84,10 @@ class MemorySystem {
 
         // Protects shared memory-system state from concurrent
         // accesses by multiple host threads.
-        ///
-        // Not implemented yet
         std::mutex memoryMutex;
+
+        // Reservations for each hart. Mapped from HartId to the word's physical address. 
+        std::unordered_map<uint32_t, uint32_t> reserves;
 
         // Translates a virtual address into a physical address using the hart's memory configuration. 
         // Uses the access type to determine the required permissions for the requested operation.
@@ -115,6 +117,11 @@ class MemorySystem {
         //makes cache from config file info.
         //std::unique_ptr<Cache> makeCache(uint32_t capacity, uint32_t blockExponent, const std::string& type, const std::string& replacement, const std::string& write);
 
+        // The caller needs to already hold the memory mutex, these cannot lock themselves.
+        // If you did not have these, two public functions would try to write and stall out. 
+        MemoryReply lockedRead(uint32_t address, uint8_t size, Hart& hart, AccessKind kind);
+        MemoryReply lockedWrite(uint32_t address, uint8_t size, uint32_t value, Hart& hart);
+
     public:
         // Keeps your existing RAM-only tests working.
         MemorySystem(Memory& m);
@@ -131,4 +138,7 @@ class MemorySystem {
         // the access, and writing the value through the cache hierarchy
         // according to its write policies. Returns the operation status.
         MemoryReply write(uint32_t address, uint8_t size, uint32_t value, Hart& hart);
+
+        //Called to actually run the atomic opperation.
+        MemoryReply atomic(uint32_t address, uint8_t funct5, uint32_t value, Hart& hart);
 };
