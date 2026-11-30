@@ -34,6 +34,10 @@ void memoryStage::rising_edge(const Instruction& I){
     if(isAtomic){
         uint32_t funct5 = (next.inst >> 27) & 0x1F;
         MemoryReply reply = memSys.atomic(next.result, funct5, next.disp_strval, hart);
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
+        }
         next.result = reply.data;
         return; //We dont want to do the switch that follows this if there was an atomic opperation.
     }
@@ -41,10 +45,11 @@ void memoryStage::rising_edge(const Instruction& I){
     
     switch (next.memop){
     case 0b101:{ //SB
-         MemoryReply reply = memSys.write(next.result, 1, next.disp_strval, hart);
-
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        MemoryReply reply = memSys.write(next.result, 1, next.disp_strval, hart);
+        
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
 
         break;
@@ -52,23 +57,26 @@ void memoryStage::rising_edge(const Instruction& I){
     case 0b110:{ //SH
         MemoryReply reply = memSys.write(next.result, 2, next.disp_strval, hart);
 
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
         break;
     }
     case 0b111:{ //SW
         MemoryReply reply = memSys.write(next.result, 4, next.disp_strval, hart);
 
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
         break;
     }
     case 0b001:{ //LB / LBU
         MemoryReply reply = memSys.read(next.result, 1, hart, AccessKind::Load);
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
         uint32_t data = reply.data;
         uint8_t funct3 = (next.inst >> 12) & 0b111;
@@ -83,8 +91,9 @@ void memoryStage::rising_edge(const Instruction& I){
     } 
     case 0b010:{ //LH / LHU
         MemoryReply reply = memSys.read(next.result, 2, hart, AccessKind::Load);
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
         uint32_t data = reply.data;
         uint8_t funct3 = (next.inst >> 12) & 0b111;
@@ -99,8 +108,9 @@ void memoryStage::rising_edge(const Instruction& I){
     }
     case 0b011: { // LW
         MemoryReply reply = memSys.read(next.result, 4, hart, AccessKind::Load);
-        if (reply.status != MemoryStatus::Complete) {
-            throw std::runtime_error("Memory reply handling not implemented");
+        if(reply.status != MemoryStatus::Complete){
+            next.fault = reply.fault; //This allows the controll step to act on and park the hart
+            return;
         }
         next.result = reply.data;
         break;

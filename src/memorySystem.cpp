@@ -21,23 +21,28 @@ MemorySystem::MemorySystem(Memory& memory, const Config& config): ram(memory), l
 MemoryReply MemorySystem::lockedRead(uint32_t address, uint8_t size, Hart& hart, AccessKind kind){
    
     // Translating the address.
-    uint64_t physicalAddress = translate(address, hart, kind);
-
-    // The current RAM interface accepts only 32-bit addresses, validating the address 
-    if (physicalAddress > std::numeric_limits<uint32_t>::max()) {
-        throw std::out_of_range("Physical address exceeds RAM interface range");
+    uint64_t physicalAddress;
+    ParkReason result = translate(address, hart, kind, physicalAddress);
+    if(result != ParkReason::None){
+        return {MemoryStatus::Fault, 0, result}; // if the translate failed, park the hart
+    }
+    if(physicalAddress + 4 > ram.getSize()){
+        return{MemoryStatus::Fault, 0, ParkReason::AccessFault}; //the address reaches outside of memory
     }
 
-    //
     uint32_t data = ram.read(static_cast<uint32_t>(physicalAddress), size);
     return MemoryReply{MemoryStatus::Complete, data};
 }
 
 MemoryReply MemorySystem::lockedWrite(uint32_t address, uint8_t size, uint32_t value, Hart& hart){
-    uint64_t physicalAddress = translate(address, hart, AccessKind::Store);
+    uint64_t physicalAddress;
+    ParkReason result = translate(address, hart, AccessKind::Store, physicalAddress);
 
-    if (physicalAddress > std::numeric_limits<uint32_t>::max()) {
-        throw std::out_of_range("Physical address exceeds RAM interface range");
+    if(result != ParkReason::None){
+        return {MemoryStatus::Fault, 0, result}; // if the translate failed, park the hart
+    }
+    if(physicalAddress + 4 > ram.getSize()){
+        return{MemoryStatus::Fault, 0, ParkReason::AccessFault}; //the address reaches outside of memory
     }
 
     ram.write(static_cast<uint32_t>(physicalAddress), size, value);
@@ -63,20 +68,126 @@ MemoryReply MemorySystem::write(uint32_t address, uint8_t size, uint32_t value, 
     return lockedWrite(address, size, value, hart);
 }
 
-uint64_t MemorySystem::translate(uint32_t address, Hart& hart, AccessKind kind){
+
+//Used before the writing of the phyical address in translate to see if it is allowed.
+static bool allowed(uint32_t pte, AccessKind kind){
+    switch (kind){
+        case AccessKind::Fetch: 
+            return (pte >> 3) & 1; // needs X
+        case AccessKind::Load:
+        case AccessKind::LoadReserved:
+            return (pte >> 1) & 1; // needs R
+        case AccessKind::Store:
+        case AccessKind::Atomic:
+        case AccessKind::StoreConditional:
+            return (pte >> 2) & 1; // needs W
+        default:
+            return 0;
+    }
+}
+
+ParkReason MemorySystem::translate(uint32_t address, Hart& hart, AccessKind kind, uint64_t& physAddress){
     uint32_t satp = hart.readCSR(0x180);
     uint32_t mode = satp >> 31;
 
-    if(kind == AccessKind::Atomic){
-        // Implement this
-    }
-
+    //If satp is off, return the phys address
     if (mode == 0) {
-        return address;
+        physAddress = address;
+        return ParkReason::None;
+    }
+    
+    //Setting the reasn as to why there was a fault.
+    ParkReason reason;
+    switch (kind){
+    case AccessKind::Fetch:
+        reason = FetchPageFault;
+        break;
+    case AccessKind::Load:
+    case AccessKind::LoadReserved:
+        reason = LoadPageFault;
+        break;
+    case AccessKind::Store:
+    case AccessKind::Atomic:
+    case AccessKind::StoreConditional:
+        reason = AmoStorePageFault;
+        break;
+    default:
+        break;
+    }
+    
+    //Splitting up the Virtual address
+    uint16_t vpn1 = address >> 22; // level 1 table index
+    uint16_t vpn0 = (address >> 12) & 0x3FF; // level 0 table index
+    uint16_t offset = address & 0xFFF; // position inside the page
+
+    uint64_t root =  (static_cast<uint64_t>(satp) & 0x3FFFFF) * 4096; 
+
+    // Level 1
+    uint64_t tempAddress = root + vpn1*4;
+    //Check to make sure it is not too big an address
+    if(tempAddress + 4 > ram.getSize()){
+        return ParkReason::AccessFault;
     }
 
-    throw std::runtime_error("SV32 translation!!! need to do that");
+    uint32_t pte = ram.read(tempAddress, 4);
+    uint32_t ppn = pte >> 10;
+
+    bool V = pte & 1;            // valid
+    bool R = (pte >> 1) & 1;     // readable
+    bool W = (pte >> 2) & 1;    // writable
+    bool X = (pte >> 3) & 1;    // executable
+
+    // Checking the valid tag
+    if(!V){
+        return reason;
+    }
+    
+    if(W && !R){
+        return reason;
+    }
+    // Leaf Check
+    if(R || X){ // This is the 4 MiB super-page
+        if((ppn & 0x3FF)  != 0){  // The superpage is not 4 Mib aligned.
+            return reason;
+        }
+        if(allowed(pte, kind)){
+            physAddress = ((static_cast<uint64_t>(ppn) >> 10) << 22) | (vpn0 << 12) | offset; //Building the address
+        }else{
+            return reason;
+        }
+        return ParkReason::None;
+    }
+
+    // Level 0
+    tempAddress = static_cast<uint64_t>(ppn) * 4096 + vpn0 * 4;
+    //Check to make sure it is not too big an address
+    if(tempAddress + 4 > ram.getSize()){
+        return ParkReason::AccessFault;
+    }
+    pte = ram.read(tempAddress, 4);
+    ppn = pte >> 10;
+
+    V = pte & 1;            // valid
+    R = (pte >> 1) & 1;     // readable
+    W = (pte >> 2) & 1;    // writable
+    X = (pte >> 3) & 1;    // executable
+
+    if(!V || !(R || X)){ // if not valid or not a leaf, 
+        return reason;
+    }
+
+    if(W && !R){
+        return reason;
+    }
+
+    if(allowed(pte, kind)){
+        physAddress = (static_cast<uint64_t>(ppn) << 12) | offset; 
+    }else{
+        return reason;
+    }
+    return None;
 }
+
 
 Cache* MemorySystem::getCache(uint32_t hartID, uint32_t level){
     if(level >= levels){
@@ -211,7 +322,15 @@ MemoryReply MemorySystem::atomic(uint32_t address, uint8_t funct5, uint32_t valu
     // Atomic bc it locks at the top and keeps it locked.
     std::lock_guard<std::mutex> lock(memoryMutex);
     uint32_t hartID = hart.getHartID();
-    uint32_t word = translate(address, hart, AccessKind::Atomic) & ~3u;
+    uint64_t w;
+    ParkReason result = translate(address, hart, AccessKind::Atomic, w);
+    if(result != ParkReason::None){
+        return {MemoryStatus::Fault, 0, result}; // if the translate failed, park the hart
+    }
+    if(w + 4 > ram.getSize()){
+        return{MemoryStatus::Fault, 0, ParkReason::AccessFault}; //the address reaches outside of memory
+    }
+    uint32_t word = static_cast<uint32_t>(w) & ~3u;
     MemoryReply reply;
 
     if(funct5 == 0b00010){ // LR.W

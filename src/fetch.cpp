@@ -23,13 +23,19 @@ void fetchStage::rising_edge(Hart& h, MemorySystem& memsys){
     next = Instruction{};
 
     MemoryReply reply =  memsys.read(currentPC, 4, h, AccessKind::Fetch);
-    next.inst = reply.data;
 
-    //This is a temp fix, soon this will be a fetch fault. 
+    //a fetch fault, the read could not finish
     if(reply.status != MemoryStatus::Complete){
-        redirectNext(currentPC);
+        next.inst = 0x00000013;
+        next.pc = current.pc; //the instruction that faulted
+        next.fault = reply.fault;
+        nextPrediction = predictionMetadata{}; // clearing the prediction
         return;
     }
+    
+    //if the reply did complete, carry on as normal.
+    next.inst = reply.data;
+
 
     // Start with fall-through. Only conditional branches consult the table here;
     // JAL and JALR also keep this default prediction.

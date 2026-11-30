@@ -52,6 +52,7 @@ struct MemoryRequest {
 struct MemoryReply{
     MemoryStatus status; //Tells the stage how the memory operation went. 
     uint32_t data = 0; // This contains the data retrieved from the operation, when applicable. 
+    ParkReason fault = ParkReason::None; // This is for page table walking and address translation.
 };
 
 
@@ -91,7 +92,8 @@ class MemorySystem {
 
         // Translates a virtual address into a physical address using the hart's memory configuration. 
         // Uses the access type to determine the required permissions for the requested operation.
-        uint64_t translate(uint32_t address, Hart& hart, AccessKind kind);
+        // Returns the physical address and whether it faultled
+        ParkReason translate(uint32_t address, Hart& hart, AccessKind kind, uint64_t& physAddress);
 
         // Returns the cache associated with the specified hart and level.
         // L1 and L2 are private to each hart, while L3 is shared.
